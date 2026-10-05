@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Bull, { BULL } from "./Bull";
+import ExerciseDemo from "./ExerciseDemo";
 import { Pill } from "./ui";
 import { byId } from "@/lib/exercises";
 import type { Profile, Session } from "@/lib/types";
@@ -16,14 +16,6 @@ import type { Profile, Session } from "@/lib/types";
  * saying "knees caving in?" is a different thing from a label reading FORM.
  * Cutting him here would turn coaching back into documentation.
  */
-/**
- * Small counts as words, because "the 4 steps above" reads like a spec and
- * this sentence is meant to sound like somebody telling you not to worry.
- * Anything past the list falls back to the digit rather than inventing a word.
- */
-const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
-const spell = (n: number) => WORDS[n] ?? String(n);
-
 export default function ExerciseInfo({
   exerciseId,
   profile,
@@ -38,7 +30,6 @@ export default function ExerciseInfo({
   sessions?: Session[];
   onBack: () => void;
 }) {
-  const [demoAsked, setDemoAsked] = useState(false);
   const ex = byId(exerciseId);
   const starred = (profile.favourites ?? []).includes(exerciseId);
 
@@ -91,6 +82,8 @@ export default function ExerciseInfo({
       </div>
 
       <h1 className="statement mt-2 text-figure text-fg">{ex.name}</h1>
+
+      <ExerciseDemo key={ex.id} exerciseId={ex.id} name={ex.name} />
 
       {/* He says it. The bubble is his, not the screen's. He faces it, hoof up,
           because this is the one screen where he is showing rather than standing.
@@ -145,25 +138,6 @@ export default function ExerciseInfo({
 
       <div className="mt-auto pt-8">
         <Pill onClick={onBack}>Got it</Pill>
-        <div className="mt-2.5">
-          <Pill variant="ghost" onClick={() => setDemoAsked(true)}>
-            Watch the demo
-          </Pill>
-        </div>
-        {demoAsked && (
-          // Better an honest empty hand than a button that pretends.
-          //
-          // The count is read off the lift rather than typed. It said "three"
-          // for every lift in the library, and thirty-eight of the fifty-three
-          // have four — so the sentence written to reassure somebody that the
-          // missing clip hides nothing was itself miscounting the thing it was
-          // pointing at. "Write the true number" is a rule in DESIGN.md and
-          // this was the screen breaking it.
-          <p className="mt-2.5 text-center text-caption text-dim">
-            No clip for this one yet. The {spell(ex.steps.length)} steps above are the
-            whole movement.
-          </p>
-        )}
       </div>
     </main>
   );
