@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pill, Stat } from "./ui";
+import { Pill } from "./ui";
 import { crewCode, enabled, sharePhoto, type SharedDay } from "@/lib/cloud";
 import { nameOf } from "@/lib/exercises";
 import { addPhoto, listPhotos, photoData } from "@/lib/photos";
@@ -118,11 +118,15 @@ export default function AfterWorkout({
     month: "long",
   });
 
-  // The finish tiles: minutes (when timed) + lifts + sets + PRs (on a PR day).
-  // Three fit one even row; two or four read best two-up. Fitting the columns to
-  // the count keeps the tiles roomy instead of letting a long minute count push
-  // the row past the screen edge.
-  const statCount = (minutes !== null ? 1 : 0) + 2 + (records.length > 0 ? 1 : 0);
+  // The recap: minutes (when timed), lifts, sets and PRs (on a PR day). It was
+  // four 44px tiles, which made the numbers louder than the name of the
+  // workout and the photo and note this screen is for. One line says the same.
+  const recap: { value: number; word: string; accent?: boolean }[] = [
+    ...(minutes !== null ? [{ value: minutes, word: "min" }] : []),
+    { value: lifts.length, word: lifts.length === 1 ? "lift" : "lifts" },
+    { value: sets, word: sets === 1 ? "set" : "sets" },
+    ...(records.length > 0 ? [{ value: records.length, word: records.length === 1 ? "PR" : "PRs", accent: true }] : []),
+  ];
 
   function keepWorkout() {
     const name = cleanName(workoutName);
@@ -193,19 +197,16 @@ export default function AfterWorkout({
       <p className="label text-done">Workout complete</p>
       <h1 className="statement mt-2 text-figure text-fg">{session.label}</h1>
 
-      <div className={`mt-5 grid gap-2.5 ${statCount === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-        {minutes !== null && <Stat value={minutes} label="min" />}
-        <Stat value={lifts.length} label={lifts.length === 1 ? "lift" : "lifts"} />
-        <Stat value={sets} label={sets === 1 ? "set" : "sets"} />
-        {records.length > 0 && (
-          <div className="flex-1 rounded-2xl bg-card p-[18px]">
-            <div className="tabular statement text-figure text-action">{records.length}</div>
-            <div className="mt-1 text-body leading-tight text-dim">
-              {records.length === 1 ? "PR" : "PRs"}
-            </div>
-          </div>
-        )}
-      </div>
+      <p className="tabular mt-2 text-emphasis text-dim">
+        {recap.map((r, i) => (
+          <span key={r.word}>
+            {i > 0 && " · "}
+            <span className={r.accent ? "text-cyan" : undefined}>
+              <span className={`head ${r.accent ? "" : "text-fg"}`}>{r.value}</span> {r.word}
+            </span>
+          </span>
+        ))}
+      </p>
 
       {/*
         The one question this screen asks about the training rather than about

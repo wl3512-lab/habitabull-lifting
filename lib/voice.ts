@@ -20,7 +20,7 @@ const LINES: Record<Mood, string[]> = {
     "Bar's waiting.",
   ],
   return: [
-    "Been a minute. Doesn't matter — you're here.",
+    "Been a minute. Doesn't matter. You're here.",
     "Welcome back. We start where we left off.",
     "You came back. That's the whole trick.",
   ],

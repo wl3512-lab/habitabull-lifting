@@ -78,7 +78,7 @@ export default function PlateBar({
       <p className="text-body text-dim">
         {plates.length === 0
           ? "Just the bar. Tap a plate below to put one on each end."
-          : `${plates.map((p) => (p % 1 ? p : p.toFixed(0))).join(" · ")} a side`}
+          : `${plates.map((p) => (p % 1 ? p : p.toFixed(0))).join(" · ")} a side. Tap an end to take one off.`}
       </p>
 
       {/*
@@ -149,9 +149,12 @@ export default function PlateBar({
  * Plates stack outward from the collar, heaviest against it, the order you load
  * them in; a heavy load squeezes them to fit rather than running off the end.
  *
- * Both ends can be tapped to take a plate off, since either is where a thumb
- * lands. The right-hand one is a mirror, kept out of the tab order and the
- * accessibility tree, so each plate is announced once.
+ * Tapping an end takes its outer plate off, the way a bar is unloaded. Each
+ * plate used to be its own button, which made a 2.5 a 9px target and a 45 a
+ * 15px one, too thin for a thumb between sets. The whole end is the target
+ * now, about a quarter of the well. Both ends work, since either is where a
+ * thumb lands; the right-hand one is a mirror, kept out of the tab order and
+ * the accessibility tree, so it is announced once.
  */
 function Sleeve({
   side,
@@ -163,10 +166,16 @@ function Sleeve({
   onRemove: (plate: number) => void;
 }) {
   const mirror = side === "right";
+  const outer = plates[plates.length - 1];
   return (
-    <div
+    <button
+      type="button"
+      disabled={outer === undefined}
+      onClick={() => outer !== undefined && onRemove(outer)}
+      tabIndex={mirror ? -1 : undefined}
       aria-hidden={mirror || undefined}
-      className={`relative flex h-full shrink-0 basis-[24%] items-center gap-0.5 ${
+      aria-label={outer === undefined ? "No plates on" : `Take off the outer ${outer} pound plate`}
+      className={`relative flex h-full shrink-0 basis-[24%] items-center gap-0.5 transition-opacity enabled:hover:opacity-80 ${
         mirror ? "" : "flex-row-reverse"
       }`}
     >
@@ -177,22 +186,18 @@ function Sleeve({
         }`}
       />
       {plates.map((p, i) => (
-        <button
+        <span
           key={`${p}-${i}`}
-          type="button"
-          tabIndex={mirror ? -1 : undefined}
-          onClick={() => onRemove(p)}
-          aria-label={`Take off one ${p} pound plate`}
-          className="relative min-w-[3px] rounded transition-opacity hover:opacity-70"
+          aria-hidden
+          className="relative min-w-[3px] rounded"
           style={{
             flex: `0 1 ${p >= 25 ? 15 : p >= 10 ? 12 : 9}px`,
-            // 45 fills the well, 2.5 keeps enough body to be tappable.
             height: `${Math.max(30, Math.round((p / 45) * 82))}%`,
             // Heavier plates read darker, the way a rack does.
             background: p >= 25 ? "var(--color-cyan)" : "var(--color-cyan-soft)",
           }}
         />
       ))}
-    </div>
+    </button>
   );
 }

@@ -116,7 +116,7 @@ export default function Profile({
       {/* Why: quoted back on the hard days; her words, never rewritten. */}
       <section className="mt-8">
         <div className="flex items-center justify-between gap-4">
-          <p className="label text-dim">You workout because</p>
+          <p className="label text-dim">You work out because</p>
           {!editingWhy && (
             <button
               type="button"

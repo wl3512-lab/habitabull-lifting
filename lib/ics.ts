@@ -107,7 +107,7 @@ export function buildIcs(
     `DTSTART:${local(start)}`,
     "DURATION:PT45M",
     `RRULE:FREQ=WEEKLY;BYDAY=${byday}`,
-    `SUMMARY:${escapeText("Training — HabitaBull")}`,
+    `SUMMARY:${escapeText("HabitaBull training")}`,
     `DESCRIPTION:${escapeText(because)}`,
     "BEGIN:VALARM",
     `TRIGGER:-PT${alarmMinutes}M`,
@@ -148,7 +148,7 @@ export function googleUrl(
 
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: "Training — HabitaBull",
+    text: "HabitaBull training",
     // Local wall-clock on both ends, no Z: the hour survives a timezone change,
     // exactly as the .ics floating time does.
     dates: `${local(start)}/${local(end)}`,

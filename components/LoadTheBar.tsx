@@ -72,8 +72,8 @@ export default function LoadTheBar({
           Try it
         </h2>
         <p className="mt-1.5 text-body leading-snug text-dim">
-          Tap a plate to put one on each end, and tap one on the bar to take it off. Nothing
-          here is logged.
+          Tap a plate to put one on each end, and tap an end of the bar to take the outer one
+          off. Nothing here is logged.
         </p>
         <div className="mt-2.5">
           {/*

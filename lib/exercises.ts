@@ -37,7 +37,7 @@ export const EXERCISES: Exercise[] = [
       "Sit straight down, elbows tracking inside the knees.",
       "Stand up without letting the dumbbell drift away from your chest.",
     ],
-    mistakes: ["Leaning forward so the weight pulls you over.", "Stopping short — go until the hip is below the knee."],
+    mistakes: ["Leaning forward so the weight pulls you over.", "Stopping short. Go until the hip is below the knee."],
   },
   {
     id: "bodyweight-squat", name: "Bodyweight Squat", equipment: "bodyweight", primary: "quads", increment: 0, compound: true,
@@ -66,7 +66,7 @@ export const EXERCISES: Exercise[] = [
     cue: "Hinge at the hip, soft knees. Feel it in the hamstring.",
     steps: [
       "Stand with a dumbbell in each hand, in front of your thighs.",
-      "Knees soft and fixed — they do not bend further from here.",
+      "Knees soft and fixed. They do not bend further from here.",
       "Push your hips back, letting the weights slide down your legs.",
       "Stop when the hamstrings are stretched, then drive the hips forward.",
     ],
@@ -243,7 +243,7 @@ export const EXERCISES: Exercise[] = [
     steps: [
       "Kettlebell a foot in front of you. Hinge and grab it with both hands.",
       "Hike it back between your legs like a football snap.",
-      "Snap the hips forward hard — the bell floats up on its own.",
+      "Snap the hips forward hard, and the bell floats up on its own.",
       "Let it swing back down and go straight into the next rep.",
     ],
     mistakes: ["Squatting the bell up instead of hinging.", "Lifting it with the arms and shoulders."],
@@ -267,7 +267,7 @@ export const EXERCISES: Exercise[] = [
     steps: [
       "Set the seat so the pad sits on your chest, not your throat.",
       "Grip the handles lightly and put your feet under the rollers.",
-      "Curl your ribs down toward your hips — a short range, not a bend at the waist.",
+      "Curl your ribs down toward your hips: a short range, not a bend at the waist.",
       "Let it back up under control until you feel the stretch, and go again.",
     ],
     mistakes: ["Hauling on the handles with the arms.", "Going for a huge range; the abs move a short distance."],
@@ -854,7 +854,7 @@ export function makeCustomExercise(
     compound,
     cue: "Your lift, your form. Take the first set lighter than you think.",
     steps: [
-      "This one is yours — the app has no coaching written for it.",
+      "This one is yours. The app has no coaching written for it.",
       "Set up the way you already know it.",
       "Start lighter than your working weight and find the groove.",
       "Stop the set while the last rep still looks like the first.",

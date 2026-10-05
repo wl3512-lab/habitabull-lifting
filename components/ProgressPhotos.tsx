@@ -625,10 +625,11 @@ function Viewer({
           onClick={() => (sure ? onRemove(photo.id) : setSureFor(photo.id))}
           aria-label={sure ? "Confirm removing this photo" : "Remove this photo"}
           className={`head mx-auto mt-2 h-11 shrink-0 rounded-full px-3.5 text-body transition-colors duration-quick ${
-            sure ? "text-action" : "text-dim hover:text-fg"
+            sure ? "text-fg" : "text-dim hover:text-fg"
           }`}
         >
-          {sure ? "Sure?" : "Remove"}
+          {/* Not orange: that is the yes colour, and this one cannot be undone. The words say what the second tap does. */}
+          {sure ? "Tap again to remove" : "Remove"}
         </button>
       </div>
     </div>

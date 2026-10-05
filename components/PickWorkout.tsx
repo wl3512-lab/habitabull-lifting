@@ -239,7 +239,7 @@ export default function PickWorkout({
       >
         <div className="flex items-baseline justify-between gap-3">
           <span className="head text-head text-fg">{title}</span>
-          <span className="tabular shrink-0 text-body text-cyan">
+          <span className="tabular shrink-0 text-body text-dim">
             {count(exercises.length, "lift")}
           </span>
         </div>
@@ -323,7 +323,7 @@ export default function PickWorkout({
 
       {planned && showPlanned && (
         <section className="mt-6">
-          <div className="rounded-2xl border-[1.5px] border-action bg-card">
+          <div className="rounded-2xl border-[1.5px] border-cyan bg-card">
             <button
               type="button"
               onClick={onStartPlanned}
@@ -332,12 +332,22 @@ export default function PickWorkout({
             >
               {/* A verb in front of the visible text, so the name still contains what is shown. */}
               <span className="sr-only">Start </span>
-              <span className="label inline-block rounded-full border border-action px-2 py-0.5 text-action">
-                Planned for today
+              {/*
+                Tapping the plan starts it, which is the one-tap way back to
+                it. That used to be said only to a screen reader; the word is
+                on the card now, so the card says what it does.
+              */}
+              <span className="flex items-center justify-between gap-3">
+                <span className="label inline-block rounded-full border border-cyan px-2 py-0.5 text-cyan">
+                  Planned for today
+                </span>
+                <span aria-hidden className="head text-body text-cyan">
+                  Start
+                </span>
               </span>
               <span className="mt-2.5 flex items-baseline justify-between gap-3">
                 <span className="head text-head text-fg">{planned.label}</span>
-                <span className="tabular shrink-0 text-body text-cyan">
+                <span className="tabular shrink-0 text-body text-dim">
                   {count(planned.exercises.length, "lift")}
                 </span>
               </span>

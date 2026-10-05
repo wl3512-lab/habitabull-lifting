@@ -29,6 +29,14 @@ export default function Comeback({ seed, onDone }: { seed: number; onDone: () =>
     return () => clearTimeout(t);
   }, []);
 
+  // The headline already says it, so the bull does not say it twice.
+  const said = line("return", seed).replace(/^Welcome back\. /, "");
+
+  /*
+    "Welcome back" is the headline, in cyan. It was an 11px eyebrow over the
+    same bull and the same bubble as the ordinary opening, so the beat the
+    product is built for looked exactly like every other morning.
+  */
   return (
     <main
       onClick={onDone}
@@ -36,11 +44,24 @@ export default function Comeback({ seed, onDone }: { seed: number; onDone: () =>
       aria-live="polite"
       className="mx-auto flex w-full max-w-[430px] flex-1 cursor-pointer flex-col items-center justify-center px-6 text-center"
     >
-      <p className="rise label text-cyan">Welcome back</p>
+      <p className="rise statement text-display text-cyan">Welcome back</p>
       <div className="rise mt-6">
-        <Bull size={BULL.hero} react say={line("return", seed)} />
+        <Bull size={BULL.hero} react say={said} />
       </div>
-      <p className="mt-10 text-caption text-dim">Tap to start where you left off</p>
+      {/*
+        A button as well as a line, as on the opening: the surface is for
+        thumbs, and this is the same skip reachable by keyboard and switch.
+      */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onDone();
+        }}
+        className="mt-10 text-caption text-dim"
+      >
+        Tap to start where you left off
+      </button>
     </main>
   );
 }

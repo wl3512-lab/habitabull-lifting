@@ -63,14 +63,19 @@ export default function GoalScreen({
     const now = personalRecord(sessions, goal.exerciseId);
     return (
       <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-6 pb-10 pt-12">
+        {/*
+          Back sits top right on every screen opened from another, so it sits
+          there here too. This corner used to hold Change, and a habitual tap
+          to leave opened the editor instead.
+        */}
         <div className="flex items-start justify-between gap-4">
           <p className="label text-cyan">Your goal</p>
           <button
             type="button"
-            onClick={() => setEditing(true)}
+            onClick={onBack}
             className="head tap -mt-0.5 shrink-0 text-body text-cyan transition-opacity hover:opacity-70"
           >
-            Change
+            Back
           </button>
         </div>
 
@@ -95,8 +100,14 @@ export default function GoalScreen({
           Measured from where you started, not from zero. Slow weeks do not take anything off it.
         </p>
 
+        {/*
+          Nothing on this screen needs doing, so nothing is orange. "Okay" was
+          the fill, which spent the action colour on closing the screen.
+        */}
         <div className="mt-auto pt-10">
-          <Pill onClick={onBack}>Okay</Pill>
+          <Pill variant="ghost" onClick={() => setEditing(true)}>
+            Change the goal
+          </Pill>
         </div>
       </main>
     );

@@ -206,7 +206,7 @@ export default function Today({
         </div>
       )}
       <div className="flex items-baseline justify-between gap-3">
-        <p className="label text-dim">You workout because</p>
+        <p className="label text-dim">You work out because</p>
         {profile.motivation && !editingWhy && (
           <button
             type="button"
@@ -425,6 +425,8 @@ export default function Today({
     its header stays the date: there is no plan yet to be "planned for today".
   */
   const changeable = Boolean(onPickWorkout && routine && !started && !alreadyLogged && !unchosen);
+  // Back after a week or more, with a planned day still to start.
+  const comeback = mood === "return" && Boolean(routine) && !alreadyLogged && !unchosen;
   const resting = !unchosen && !routine;
   const enter = resting ? "settle" : "rise";
 
@@ -470,6 +472,13 @@ export default function Today({
                 : "Rest day"}
         </h1>
         {subtitle && <p className="mt-1.5 text-emphasis text-dim">{subtitle}</p>}
+        {/*
+          The comeback, said where it is seen. The reason card rises on every
+          training day not started yet, so after a gap the screen looked like
+          any other Monday; the difference was one dim line at the bottom.
+          Cyan, the colour this system gives a return everywhere else.
+        */}
+        {comeback && <p className="mt-2.5 text-emphasis text-cyan">{line("return", done.length)}</p>}
       </header>
 
       {onResume && unfinishedSessions(sessions, today).map(session => (
@@ -483,37 +492,6 @@ export default function Today({
           </button>
         </section>
       ))}
-
-      {/*
-        What she actually does, versus what she said she would. Stated
-        intentions and real behaviour drift, and the honest move is to believe
-        the behaviour — the timestamps were already there and nobody had to be
-        asked twice. Offered, never applied silently: it is still her plan.
-      */}
-      {drift && (
-        <button
-          type="button"
-          onClick={() =>
-            onProfile({
-              ...profile,
-              // Added to what she said, not swapped for it — she may well train
-              // in both, and the app has only seen one of them.
-              anchors: [...(profile.anchors ?? []), drift.anchor],
-              trainingMinute: anchorOf(drift.anchor).minute,
-            })
-          }
-          style={stage()}
-          className={`${enter} stage mt-6 w-full rounded-2xl border border-line-strong p-[18px] text-left transition-colors hover:bg-raise/50`}
-        >
-          <span className="label block text-cyan">Noticed</span>
-          <span className="head mt-1.5 block text-head text-fg">
-            You train in the {anchorOf(drift.anchor).label.toLowerCase()}, not {anchorLabel(profile.anchors) ?? "when you planned"}.
-          </span>
-          <span className="mt-0.5 block text-body text-dim">
-            {drift.count} of your last {drift.total}. Make it the plan?
-          </span>
-        </button>
-      )}
 
       {/*
         The schedule is offered after the first session, not at signup. Asking a
@@ -585,10 +563,17 @@ export default function Today({
             )}
           </>
         ) : (
+          /*
+            Before she has agreed to a week, the one fill logs a workout with no
+            plan, which is the finding this screen is built on: people log
+            before they will set anything up. It used to open the week setup,
+            three screens of questions ahead of a first set. Setting the week up
+            is still one tap, on the Today's lifts card below.
+          */
           <Pill
             onClick={
               unchosen
-                ? onSetUpWeek
+                ? (onQuick ?? onSetUpWeek)
                 : toBuild && routine
                   ? () => onEditRoutine(routine.day)
                   : routine
@@ -597,7 +582,7 @@ export default function Today({
             }
           >
             {unchosen
-              ? "Build your workout"
+              ? (onQuick ? "Start a quick workout" : "Build your week")
               : toBuild
                 ? "Build today's workout"
                 : routine
@@ -617,7 +602,7 @@ export default function Today({
           Quiet, and below the plan, because on most days the plan is the better
           answer and this is the door out of it rather than a rival to it.
         */}
-        {onQuick && !started && (!onPickWorkout || unchosen) && (
+        {onQuick && !started && !onPickWorkout && !unchosen && (
           <Pill variant="ghost" onClick={onQuick}>
             Quick workout
           </Pill>
@@ -703,6 +688,40 @@ export default function Today({
         {(understood || adjusted) && <p className="text-body text-dim">{understood || adjusted}</p>}
       </div>
 
+      {/*
+        What she actually does, versus what she said she would. Stated
+        intentions and real behaviour drift, and the honest move is to believe
+        the behaviour — the timestamps were already there and nobody had to be
+        asked twice. Offered, never applied silently: it is still her plan.
+
+        Under the action, not above it. Nothing about it is urgent, and two
+        cards above Start pushed the button most of the way down the screen.
+      */}
+      {drift && (
+        <button
+          type="button"
+          onClick={() =>
+            onProfile({
+              ...profile,
+              // Added to what she said, not swapped for it — she may well train
+              // in both, and the app has only seen one of them.
+              anchors: [...(profile.anchors ?? []), drift.anchor],
+              trainingMinute: anchorOf(drift.anchor).minute,
+            })
+          }
+          style={stage()}
+          className={`${enter} stage mt-6 w-full rounded-2xl border border-line-strong p-[18px] text-left transition-colors hover:bg-raise/50`}
+        >
+          <span className="label block text-cyan">Noticed</span>
+          <span className="head mt-1.5 block text-head text-fg">
+            You train in the {anchorOf(drift.anchor).label.toLowerCase()}, not {anchorLabel(profile.anchors) ?? "when you planned"}.
+          </span>
+          <span className="mt-0.5 block text-body text-dim">
+            {drift.count} of your last {drift.total}. Make it the plan?
+          </span>
+        </button>
+      )}
+
       <section className={`${enter} stage mt-8`} style={stage()}>
         <p className="label text-dim">This week</p>
         <ul className="mt-3 flex justify-between gap-1.5">
@@ -716,7 +735,7 @@ export default function Today({
                     : d.isToday
                       ? "border-cyan"
                       : d.planned && d.upcoming
-                        ? "border-action"
+                        ? "border-line-strong"
                         : d.planned
                           ? "border-line"
                           : "border-raise"
@@ -757,16 +776,13 @@ export default function Today({
             onClick={onSetUpWeek}
             className="mt-3 block w-full rounded-2xl border border-line-strong p-[18px] text-center transition-colors hover:bg-raise/50"
           >
-            <span className="mb-3 flex justify-center">
-              <Bull size={BULL.companion} />
-            </span>
+            {/* No bull here: he is already in the reason card above, and two read as clutter. */}
             <span className="head block text-head text-fg">Nothing here yet</span>
             <span className="mt-1 block text-body leading-snug text-dim">
-              Say which days you can train, then what each one is — leg day, push day,
-              cardio, or full body, which is where most people should start. Or describe
-              the week you want and the app will build it.
+              Say which days you can train and what each one is, or describe the week and the
+              app builds it.
             </span>
-            <span className="head mt-2.5 block text-body text-cyan">Build your workout →</span>
+            <span className="head mt-2.5 block text-body text-cyan">Build your week →</span>
           </button>
         </section>
       ) : routine ? (
@@ -780,7 +796,7 @@ export default function Today({
               <span className="label block text-cyan">Before you start</span>
               <span className="head mt-1.5 block text-head text-fg">Name your days</span>
               <span className="mt-0.5 block text-body text-dim">
-                Leg day, push day, cardio — or leave it full body, which is what the app picked.
+                Leg day, push day, cardio, or leave it full body, which is what the app picked.
               </span>
             </button>
           )}
@@ -870,7 +886,7 @@ export default function Today({
           : alreadyLogged
             ? line("done", done.length)
           : routine
-            ? line(mood, done.length)
+            ? (comeback ? null : line(mood, done.length))
             : line("rest", done.length)}
       </p>
     </main>

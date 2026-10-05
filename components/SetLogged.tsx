@@ -5,11 +5,12 @@
  * Routine set: a green disc pops in, the check draws itself on, and one ring
  * pulses outward and is gone. Contained, over in half a second.
  *
- * A best floods the whole screen green instead, check and words knocked out in
- * the ground colour. That full-field takeover is the app's biggest gesture, so
- * it is spent only when there is a real number to beat, and never on an
- * ordinary rep. It is green, not the orange the finished-workout PR uses, so
- * the two celebrations read as different heights of the same ladder.
+ * A best is the same beat one step up: a larger disc in cyan, the colour this
+ * system uses for arrival, with its own ripple, and the number in the
+ * foreground. It used to flood the whole screen green, which made it a second
+ * full-field takeover in a session that can end on the orange PR, and the
+ * floods are the scarce thing. Only real numbers to beat get here, never a
+ * first-ever log of a lift.
  *
  * Presentational only — LogSession owns the timing and what comes next — which
  * is also what lets the /frames gallery show the exact thing the app shows.
@@ -36,29 +37,34 @@ export default function SetLogged({
         onClick={onSkip}
         role="status"
         aria-live="polite"
-        className="flood mx-auto flex w-full max-w-[430px] flex-1 cursor-pointer flex-col items-center justify-center bg-done px-6 text-center text-ground"
+        className="mx-auto flex w-full max-w-[430px] flex-1 cursor-pointer flex-col items-center justify-center px-6 text-center"
       >
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden
-          className="stamp h-28 w-28"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path className="check-draw" d="M5 13l4 4L19 7" />
-        </svg>
-        <p className="rise statement mt-6 text-display">New best</p>
-        <p className="rise tabular mt-1 text-head">{summary}</p>
+        <div className="relative grid h-28 w-28 place-items-center">
+          <span aria-hidden className="ring-pulse absolute inset-0 rounded-full bg-cyan" />
+          <span className="stamp relative grid h-28 w-28 place-items-center rounded-full bg-cyan text-ground">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden
+              className="h-14 w-14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path className="check-draw" d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+        </div>
+        <p className="rise statement mt-6 text-display text-cyan">New best</p>
+        <p className="rise tabular mt-1 text-title text-fg">{summary}</p>
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             onSkip?.();
           }}
-          className="mt-10 text-caption text-ground/90"
+          className="mt-10 text-caption text-dim"
         >
           {footer}
         </button>

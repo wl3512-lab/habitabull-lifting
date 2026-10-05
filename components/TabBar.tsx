@@ -126,9 +126,10 @@ function Raised({ active }: { active: boolean }) {
   return (
     <span
       // Lifted out of the bar; the negative margin is given back by the taller
-      // box so every label sits on one baseline.
+      // box so every label sits on one baseline. Flat, with no drop shadow: it
+      // was the only shadow in the app and made the tab read as a second
+      // primary button. The lift and the border are enough to mark the centre.
       className="relative -mt-5 grid h-14 w-14 place-items-center rounded-full border border-line-strong bg-card transition-colors duration-quick"
-      style={{ boxShadow: "0 6px 16px -6px rgb(0 0 0 / 0.6)" }}
     >
       <svg
         viewBox="0 0 24 24"

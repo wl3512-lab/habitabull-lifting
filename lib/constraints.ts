@@ -94,6 +94,6 @@ export function describe(c: Constraints): string {
   const parts: string[] = [];
   if (c.equipment.length) parts.push(`using ${c.equipment.join(", ")}`);
   if (c.avoid.length) parts.push(`working around ${c.avoid.join(", ")}`);
-  if (parts.length === 0) return "Nothing to change — keeping your usual plan.";
+  if (parts.length === 0) return "Nothing to change. Keeping your usual plan.";
   return `Rebuilt ${parts.join(", ")}.`;
 }

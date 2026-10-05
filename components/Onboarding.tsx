@@ -182,7 +182,7 @@ export default function Onboarding({
             <p className="text-body leading-snug text-dim">
               A little. Studies suggest women often recover faster between sets, while men moving
               heavier absolute loads tend to need more. But how hard the set felt and which lift it
-              was matter more than either — so pick what fits today, and change it whenever.
+              was matter more than either, so pick what fits today and change it whenever.
             </p>
           </div>
         )}
@@ -210,11 +210,11 @@ export default function Onboarding({
       <h1 className="statement mt-5 text-figure text-fg">Why do you lift?</h1>
       <p className="mt-1.5 text-emphasis text-dim">
         Your answer, in your words. We show it back to you on the days you don&apos;t feel like
-        it — and we never rewrite it.
+        it, and we never rewrite it.
       </p>
 
       <label htmlFor="why" className="label mt-7 block text-dim">
-        I workout because…
+        I work out because…
       </label>
       <textarea
         id="why"

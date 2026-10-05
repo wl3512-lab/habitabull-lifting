@@ -109,17 +109,17 @@ export default function Finished({
           <div className="rise mt-6 rounded-2xl bg-ground px-5 py-6 text-center">
             <p className="label text-dim">{nameOf(best.id)}</p>
             <p className="tabular statement mt-2 text-hero text-action">{best.now} lb</p>
-            <p className="mt-1.5 text-emphasis text-fg">
-              Up from {best.was} lb. You beat it by {best.by}.
-            </p>
+            {/* The gain is the headline's to say; this line says where it started. */}
+            <p className="mt-1.5 text-emphasis text-fg">Up from {best.was} lb.</p>
           </div>
 
           <div className="mt-auto pt-10">
             <p className="mb-3 text-center text-body text-ground/90">
               Only your own numbers. Nobody else is in this.
             </p>
+            {/* "Keep going" read as more lifting; this goes home, as Done does on the plain finish. */}
             <Pill variant="onOrange" onClick={onHome}>
-              Keep going
+              Done
             </Pill>
             <button
               type="button"

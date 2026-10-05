@@ -310,7 +310,7 @@ function gallery(challenge: Challenge) {
             <Frame n="04b" name="Set logged" note="The beat between tapping Log set and the rest timer. Not a loading page — the set is already written; this is the acknowledgement for a moment about to be spent resting anyway. ~650ms, tap to skip, and nothing at all under reduced motion.">
               <SetLogged summary="145 lb × 6" best={false} resting onSkip={f.noop} />
             </Frame>
-            <Frame n="04c" name="Set logged · a best" note="The same beat when the set beats a real prior number — cyan for arrival rather than green for done. Never on a first-ever log of a lift: a best has to have something to beat, or the word means nothing.">
+            <Frame n="04c" name="Set logged · a best" note="The same beat when the set beats a real prior number: one step up, a larger disc in cyan for arrival rather than green for done, on the same dark ground. The floods stay with Welcome and the PR. Never on a first-ever log of a lift: a best has to have something to beat, or the word means nothing.">
               <SetLogged summary="150 lb × 6" best resting={false} onSkip={f.noop} />
             </Frame>
             <Frame n="04d" name="Comeback" note="The one the product is built for: opening a workout after a week or more away. Retention is the unsolved problem and coming back is the skill, so returning gets its own beat before the first set — in cyan, the colour this system uses for arrival, with the bull doing the work rather than a badge. No day count, no 'you missed N days'; the gap is not a mark against anyone.">
@@ -469,7 +469,7 @@ function gallery(challenge: Challenge) {
                 onOpenDay={f.noop}
               />
             </Frame>
-            <Frame n="01g" name="Today · first run" tab="today" note="Onboarding generates a full-body week so nobody has to configure anything — but showing it as “Today's lifts” presented “Hip Thrust 20 lb” to someone who never asked for a hip thrust, and interview finding six is that people reject generic routines. The plan is a proposal until it is hers. Agreeing to it costs one tap.">
+            <Frame n="01g" name="Today · first run" tab="today" note="Onboarding generates a full-body week so nobody has to configure anything — but showing it as “Today's lifts” presented “Hip Thrust 20 lb” to someone who never asked for a hip thrust, and interview finding six is that people reject generic routines. The plan is a proposal until it is hers, so the orange logs a workout with no plan at all (finding one: people log before they set anything up), and building the week waits on the card below.">
               <Today
                 profile={f.firstRunProfile}
                 routine={f.routines[0]}
@@ -638,7 +638,7 @@ function gallery(challenge: Challenge) {
               />
             </Frame>
             <Frame
-              n="14d"
+              n="14e"
               name="Edit the week · her own workouts"
               note="Workouts she saved, above the seven shapes the app knows. Pressing a day type brings back a leg day; this brings back hers, and it is the only way one workout reaches two days without being rebuilt lift by lift."
             >

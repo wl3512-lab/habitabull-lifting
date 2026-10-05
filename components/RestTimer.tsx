@@ -398,7 +398,8 @@ export default function RestTimer({
 
       <div className="mt-auto pt-8">
         <Pill onClick={() => onDone(working ? (done ? undefined : spent()) : undefined)}>
-          {working ? (done ? "Log it" : "Stop here and log it") : done ? "Next set" : "Skip the rest"}
+          {/* Not "Skip the rest": right above "End the workout here", it read as the rest of the workout. */}
+          {working ? (done ? "Log it" : "Stop here and log it") : done ? "Next set" : "Start next set"}
         </Pill>
         <button
           type="button"

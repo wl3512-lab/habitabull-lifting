@@ -182,8 +182,10 @@ export default function ImportWorkout({
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={9}
-        placeholder={"Mon: Bench 3x8, Incline DB press 3x10, Cable fly 3x12\nWed: Squat 5x5, RDL 3x8, Leg press 3x12\nFri: Deadlift 3x5, Row 4x8, Curl 3x12"}
-        className="mt-6 w-full flex-1 resize-none rounded-2xl bg-card p-[18px] text-emphasis leading-snug text-fg placeholder:text-dim focus:outline-none focus:ring-2 focus:ring-cyan"
+        // Marked as an example and set fainter than typed text: three full
+        // lines in the dim body colour read as a plan already pasted.
+        placeholder={"For example:\nMon: Bench 3x8, Incline DB press 3x10\nWed: Squat 5x5, RDL 3x8\nFri: Deadlift 3x5, Row 4x8"}
+        className="mt-6 w-full flex-1 resize-none rounded-2xl bg-card p-[18px] text-emphasis leading-snug text-fg placeholder:text-dim/60 focus:outline-none focus:ring-2 focus:ring-cyan"
       />
       <div className="mt-auto pt-6">
         <Pill onClick={read} disabled={!text.trim()}>Read it</Pill>

@@ -104,7 +104,7 @@ export default function WeekSetup({
   const summary =
     days.length === 0
       ? "Pick at least one day."
-      : `${days.map((d) => FULL[d]).join(", ")}${when ? ` — ${when}` : ""}`;
+      : `${days.map((d) => FULL[d]).join(", ")}${when ? ` · ${when}` : ""}`;
 
   return (
     <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-6 pb-10 pt-12">

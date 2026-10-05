@@ -592,7 +592,8 @@ export default function LogSession({
               type="button"
               onClick={() => setAddSets(n)}
               aria-pressed={addSets === n}
-              className={`tabular min-w-11 rounded-full px-4 py-2 text-caption transition-colors ${
+              // 44px tall like every other chip; these were 36, set mid-session.
+              className={`tabular head h-11 min-w-11 rounded-full px-4 text-body transition-colors ${
                 addSets === n ? "bg-cyan text-ground" : "bg-raise text-fg"
               }`}
             >
@@ -881,18 +882,20 @@ export default function LogSession({
               The count is the label, which is what it was in the first place,
               and the word is dropped — the chevron already says it opens
               something and the sheet says its own name when it does. Still a
-              44px target, still on `raise`, a third of the width.
+              44px target, still on `raise`, a third of the width. No `.tap`:
+              its negative margin is for bare words, and on a drawn pill it
+              pulled the pill 8px off the gutter and onto the title.
             */}
             <button
               type="button"
               onClick={() => setPicking(true)}
-              className="head tap flex h-11 items-center gap-1.5 rounded-full border border-line-strong bg-raise px-3 text-caption text-cyan transition-colors hover:bg-line active:bg-line"
+              className="head flex h-11 min-w-11 items-center gap-1.5 rounded-full border border-line-strong bg-raise px-3 text-caption text-cyan transition-colors hover:bg-line active:bg-line"
               aria-label={`Exercise ${index + 1} of ${session.exercises.length}. Tap to jump to another lift, add one, or swap this one.`}
             >
               <span className="tabular">
                 {index + 1}/{session.exercises.length}
               </span>
-              <span aria-hidden className="text-[10px]">▾</span>
+              <span aria-hidden className="text-micro">▾</span>
             </button>
           </div>
           <button
@@ -992,8 +995,10 @@ export default function LogSession({
                 </div>
                 {exercise.sets.some((s) => s.done) && (
                   <p className="mt-2 text-body leading-snug text-dim">
-                    The sets you logged stay on {meta.name}. The{" "}
-                    {count(exercise.sets.filter((s) => !s.done).length, "set")} left move to what you pick.
+                    The sets you logged stay on {meta.name}.{" "}
+                    {exercise.sets.filter((s) => !s.done).length === 1
+                      ? "The set left moves to what you pick."
+                      : `The ${exercise.sets.filter((s) => !s.done).length} sets left move to what you pick.`}
                   </p>
                 )}
                 <LiftSearch
@@ -1001,7 +1006,7 @@ export default function LogSession({
                   equipment={profile.equipment}
                   exclude={session.exercises.map((e) => e.exerciseId)}
                   picks={insteadPicks}
-                  picksLabel={meta.cardio ? "Other cardio" : `Other ${meta.primary} lifts, other kit first`}
+                  picksLabel={meta.cardio ? "Other cardio" : `Also trains ${meta.primary}, other kit first`}
                   emptyNote="Nothing else in your kit trains this. Search the whole library above."
                   askMuscles={meta.cardio ? undefined : [meta.primary]}
                   onPick={doInstead}
@@ -1080,6 +1085,13 @@ export default function LogSession({
         )}
       </div>
 
+      {/*
+        Not while choosing a replacement. Log set stayed orange under the swap
+        list, so the loudest thing on the screen logged a set against the lift
+        she was leaving, and the bar hid the bottom of the list. Cancel or a
+        pick closes the list and brings it back.
+      */}
+      {!instead && (
       <nav className="sticky bottom-0 bg-ground px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {confirming ? (
           <section className="rise rounded-2xl bg-card p-[18px]" aria-labelledby="finish-q">
@@ -1226,6 +1238,7 @@ export default function LogSession({
           </>
         )}
       </nav>
+      )}
     </main>
   );
 }

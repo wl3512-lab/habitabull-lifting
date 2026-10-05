@@ -77,6 +77,7 @@ const SHOTS = [
   ["18", "18-your-data"],
   ["14", "14-routine-editor"],
   ["14d", "14d-blank-day"],
+  ["14e", "14e-her-own-workouts"],
   ["14b", "14b-add-a-lift-ask", 1120],
   ["14c", "14c-build-the-week"],
   ["10", "10-crew"],

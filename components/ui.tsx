@@ -29,15 +29,21 @@ export function Pill({
   href,
   ...props
 }: ButtonProps & { href?: string }) {
+  // The small pill is 44px, the floor for a target, not 40: it carries real
+  // next steps (Autofill for me, Choose a lift) on screens used at a rack.
   const dims =
-    size === "lg" ? "h-14 w-full px-8 text-emphasis" : "h-10 px-5 text-caption";
+    size === "lg" ? "h-14 w-full px-8 text-emphasis" : "h-11 px-5 text-caption";
+  // A primary that is waiting for input is drawn as an outline in dim, not
+  // as the orange fill at a third of its strength: faded orange on charcoal
+  // turns a muddy brown that reads as broken rather than as not yet.
   const skin = {
-    primary: "bg-action text-ground border-action hover:bg-action/90",
-    ghost: "border-line-strong bg-transparent text-cyan hover:bg-raise/60",
-    onCyan: "border-ground bg-ground text-fg hover:bg-ground/90",
-    onOrange: "border-ground bg-ground text-action hover:bg-ground/90",
+    primary:
+      "bg-action text-ground border-action not-disabled:hover:bg-action/90 disabled:border-line-strong disabled:bg-transparent disabled:text-dim",
+    ghost: "border-line-strong bg-transparent text-cyan not-disabled:hover:bg-raise/60 disabled:opacity-35",
+    onCyan: "border-ground bg-ground text-fg not-disabled:hover:bg-ground/90 disabled:opacity-35",
+    onOrange: "border-ground bg-ground text-action not-disabled:hover:bg-ground/90 disabled:opacity-35",
   }[variant];
-  const shape = `head rounded-full border transition-[background-color,transform] duration-quick ease-[cubic-bezier(0.25,1,0.5,1)] active:scale-[0.985] disabled:opacity-35 disabled:active:scale-100 ${dims} ${skin} ${className}`;
+  const shape = `head rounded-full border transition-[background-color,transform] duration-quick ease-[cubic-bezier(0.25,1,0.5,1)] active:scale-[0.985] disabled:active:scale-100 ${dims} ${skin} ${className}`;
 
   /*
     With an href it is a link, because a link is what it is. window.open from a
@@ -138,7 +144,7 @@ export function GoalBar({
         aria-valuenow={p}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={caption ? `${caption} — ${p}% there` : `${p}% there`}
+        aria-label={caption ? `${caption}, ${p}% there` : `${p}% there`}
       >
         <div
           // scaleX, not width: animating width lays the page out again on

@@ -1,7 +1,7 @@
 "use client";
 
 import Chart from "./Chart";
-import { Card, GoalBar, Pill, Stat } from "./ui";
+import { Card, GoalBar, Pill } from "./ui";
 import YourData from "./YourData";
 import { nameOf } from "@/lib/exercises";
 import { goalProgress } from "@/lib/engine";
@@ -46,15 +46,11 @@ export default function Progress({
 
   // A session that lands more than a week after the previous one is a comeback.
   const comebacks = new Set<string>();
-  let longestGap = 0;
   for (let i = 1; i < done.length; i++) {
     const gap = Math.round(
       (Date.parse(done[i].date) - Date.parse(done[i - 1].date)) / 864e5
     );
-    if (gap >= 7) {
-      comebacks.add(done[i].date);
-      longestGap = Math.max(longestGap, gap);
-    }
+    if (gap >= 7) comebacks.add(done[i].date);
   }
 
   // Twelve weeks, one column each, weekday down the rows.
@@ -146,9 +142,22 @@ export default function Progress({
             </div>
           ))}
         </div>
-        <p className="sr-only">
-          {count(done.length, "session")} in the last {WEEKS} weeks, {comebacks.size} of them
-          after a break of a week or more.
+        {/*
+          The counts the grid adds up to, said once under it. They were three
+          44px tiles below the card, level with the headline, so four numbers
+          competed to be read first and one of them was the length of a gap,
+          which is the day count this product promises never to show.
+        */}
+        <p className="mt-4 text-body text-dim">
+          <span className="head text-fg">{done.length}</span> {done.length === 1 ? "session" : "sessions"} so far
+          {comebacks.size > 0 && (
+            <>
+              {" · "}
+              <span className="text-cyan">
+                <span className="head">{comebacks.size}</span> {comebacks.size === 1 ? "comeback" : "comebacks"}
+              </span>
+            </>
+          )}
         </p>
         <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-caption text-dim">
           <li className="flex items-center gap-2">
@@ -162,17 +171,6 @@ export default function Progress({
           </li>
         </ul>
       </Card>
-
-
-      <div className="mt-2.5 flex gap-2.5">
-        <Stat value={done.length} label={done.length === 1 ? "session" : "sessions"} />
-        <Stat
-          value={comebacks.size}
-          label={comebacks.size === 1 ? "comeback" : "comebacks"}
-          accent
-        />
-        {longestGap > 0 && <Stat value={longestGap} label="day gap, survived" />}
-      </div>
 
       {comebacks.size > 0 && (
         <p className="mt-3 text-body text-dim">

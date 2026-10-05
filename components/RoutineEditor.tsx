@@ -927,60 +927,6 @@ export default function RoutineEditor({
               )}
             </p>
 
-          {describing || weekWhy || weekOffline ? (
-            <div className="mt-4 border-t border-line pt-4">
-              <p className="label text-dim">Or describe your week</p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void buildWeek();
-                }}
-                className="mt-2.5 flex items-center gap-2.5"
-              >
-                <input
-                  value={weekAsk}
-                  onChange={(e) => setWeekAsk(e.target.value)}
-                  maxLength={200}
-                  autoFocus={describing && !initialDescribing}
-                  placeholder="I want to focus on legs, and one easy day"
-                  aria-label="Describe the week you want"
-                  className="min-w-0 flex-1 rounded-full bg-raise px-[18px] py-3 text-emphasis text-fg placeholder:text-dim focus:outline-none focus:ring-2 focus:ring-cyan"
-                />
-                <button
-                  type="submit"
-                  disabled={!weekAsk.trim() || weekBusy}
-                  className="head grid h-11 shrink-0 place-items-center rounded-full bg-cyan px-5 text-body text-ground transition-opacity disabled:opacity-30"
-                >
-                  {weekBusy ? "…" : "Build"}
-                </button>
-              </form>
-              {weekWhy && (
-                <p role="status" className="mt-2.5 text-body leading-snug text-dim">
-                  {weekWhy} Change any day above.
-                </p>
-              )}
-              {weekOffline && (
-                <p role="status" className="mt-2.5 text-body leading-snug text-dim">
-                  No signal, so this one cannot answer. Pick the day types above and you
-                  get the same week without it.
-                </p>
-              )}
-            </div>
-          ) : (
-            // .tap carries its own unlayered -12px margin, which beats Tailwind's
-            // layered mt-3, so the spacing lives on a wrapper. It is mt-5 because
-            // 12px of it is cancelled by that margin, leaving the hit area clear
-            // of the hint and the words 20px below it.
-            <div className="mt-5">
-              <button
-                type="button"
-                onClick={() => setDescribing(true)}
-                className="head tap text-body text-cyan transition-opacity hover:opacity-70"
-              >
-                Or describe your week
-              </button>
-            </div>
-          )}
           </div>
         ) : (
           ownWorkout && renaming === ownWorkout.id ? (
@@ -1013,11 +959,72 @@ export default function RoutineEditor({
         */}
         {!thorough && (
           <p className="mt-3 text-body text-dim">
-            This week trains some muscles once. Twice a week is what makes the difference —
+            This week trains some muscles once. Twice a week is what makes the difference:
             full body, or run these days again.
           </p>
         )}
       </section>
+
+      {/*
+        Describing rebuilds every day, so it sits under the card for this one
+        day rather than inside it, where it read as describing Monday. It shows
+        while the day types are open, since both answer "what kind of week".
+      */}
+      {kindsShown &&
+        (describing || weekWhy || weekOffline ? (
+            <section className="rise mt-2.5 rounded-2xl bg-card p-[18px]">
+              <p className="label text-dim">Or describe your whole week</p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void buildWeek();
+                }}
+                className="mt-2.5 flex items-center gap-2.5"
+              >
+                <input
+                  value={weekAsk}
+                  onChange={(e) => setWeekAsk(e.target.value)}
+                  maxLength={200}
+                  autoFocus={describing && !initialDescribing}
+                  placeholder="Legs twice a week"
+                  aria-label="Describe the week you want"
+                  className="min-w-0 flex-1 rounded-full bg-raise px-[18px] py-3 text-emphasis text-fg placeholder:text-dim focus:outline-none focus:ring-2 focus:ring-cyan"
+                />
+                <button
+                  type="submit"
+                  disabled={!weekAsk.trim() || weekBusy}
+                  className="head grid h-11 shrink-0 place-items-center rounded-full border border-line-strong px-5 text-body text-cyan transition-opacity disabled:opacity-40"
+                >
+                  {weekBusy ? "…" : "Build"}
+                </button>
+              </form>
+              {weekWhy && (
+                <p role="status" className="mt-2.5 text-body leading-snug text-dim">
+                  {weekWhy} Change any day above.
+                </p>
+              )}
+              {weekOffline && (
+                <p role="status" className="mt-2.5 text-body leading-snug text-dim">
+                  No signal, so this one cannot answer. Pick the day types above and you
+                  get the same week without it.
+                </p>
+              )}
+            </section>
+          ) : (
+            // .tap carries its own unlayered -12px margin, which beats Tailwind's
+            // layered mt-3, so the spacing lives on a wrapper. It is mt-5 because
+            // 12px of it is cancelled by that margin, leaving the hit area clear
+            // of the hint and the words 20px below it.
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => setDescribing(true)}
+                className="head tap text-body text-cyan transition-opacity hover:opacity-70"
+              >
+                Or describe your whole week
+              </button>
+            </div>
+          ))}
 
       {/*
         One card with the rows divided, the way Profile lists the plan, rather
@@ -1227,7 +1234,9 @@ export default function RoutineEditor({
             <button
               type="submit"
               disabled={!cleanName(mixName)}
-              className="head grid h-11 shrink-0 place-items-center rounded-full bg-cyan px-5 text-body text-ground transition-opacity disabled:opacity-30"
+              // An outline, not a cyan fill: two filled saves on one screen,
+              // this one and Save the week, read as the same action.
+              className="head grid h-11 shrink-0 place-items-center rounded-full border border-line-strong px-5 text-body text-cyan transition-opacity disabled:opacity-40"
             >
               Save
             </button>
@@ -1253,25 +1262,34 @@ export default function RoutineEditor({
 
       {/*
         The one empty state, now that a day type arrives empty rather than
-        pre-filled. Three ways out of it and they are genuinely different
-        answers: have the app choose the lifts, choose them, or let the day stay
-        a rest day. It used to be a sentence, a button, a second sentence and a
-        dashed box further down; it is one sentence and the two answers that
-        need a tap. Both are outlines: Save is this screen's one fill.
+        pre-filled. Two ways out of it and they are genuinely different
+        answers: have the app choose the lifts, or choose them. Both are
+        outlines, since Save is this screen's one fill, but they are the next
+        step here and Save is not, so they are full-width and the first thing
+        under the day. They were two small chips that Save outweighed. The
+        sentence used to offer "leave it as a rest day", which nothing here
+        does: an empty day stays a training day with nothing on it.
       */}
       {routine.exercises.length === 0 && !adding && (
         <div className="mt-4">
           <p className="text-body leading-snug text-dim">
-            Nothing on this day yet. Have the app fill it with {kind.label.toLowerCase()} work,
-            choose the lifts yourself, or leave it as a rest day.
+            Nothing on this day yet. Have the app fill it with {kind.label.toLowerCase()} work, or
+            choose the lifts yourself.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            <Pill size="sm" variant="ghost" onClick={autofill}>
-              Autofill for me
-            </Pill>
-            <Pill size="sm" variant="ghost" onClick={openAdd}>
-              Choose a lift
-            </Pill>
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
+            {[
+              { label: "Autofill for me", onClick: autofill },
+              { label: "Choose a lift", onClick: openAdd },
+            ].map((b) => (
+              <button
+                key={b.label}
+                type="button"
+                onClick={b.onClick}
+                className="head h-12 rounded-full border border-line-strong text-body text-cyan transition-colors hover:bg-raise/60"
+              >
+                {b.label}
+              </button>
+            ))}
           </div>
           {mine.length > 0 && onSaveWorkout && (
             <div className="mt-5">
@@ -1329,17 +1347,28 @@ export default function RoutineEditor({
             {suggestions.length > 0 && (
               <div className={routine.exercises.length > 0 ? "mt-4 border-t border-line pt-4" : ""}>
                 <p className="label text-dim">Because of what you starred</p>
-                <ul className="mt-2.5 flex flex-col gap-2">
+                {/*
+                  Rows like the lift search's, with the + that says a tap adds
+                  it. They were raised boxes on the card, a card inside a card,
+                  with nothing to say they could be pressed.
+                */}
+                <ul className="mt-1.5">
                   {suggestions.map((sg) => (
-                    <li key={sg.tryThis}>
+                    <li key={sg.tryThis} className="border-t border-line first:border-t-0">
                       <button
                         type="button"
                         onClick={() => add(sg.tryThis)}
-                        className="w-full rounded-xl bg-raise/50 p-3.5 text-left transition-colors hover:bg-raise"
+                        aria-label={`Add ${nameOf(sg.tryThis)}`}
+                        className="flex min-h-14 w-full items-center justify-between gap-3 py-2.5 text-left transition-opacity hover:opacity-80"
                       >
-                        <span className="head block text-emphasis text-fg">{nameOf(sg.tryThis)}</span>
-                        <span className="block text-body text-dim">
-                          You star {nameOf(sg.because)}. Same muscle, different feel.
+                        <span className="min-w-0">
+                          <span className="head block text-emphasis text-fg">{nameOf(sg.tryThis)}</span>
+                          <span className="block text-body text-dim">
+                            You star {nameOf(sg.because)}. Same muscle, different feel.
+                          </span>
+                        </span>
+                        <span aria-hidden className="shrink-0 text-head leading-none text-cyan">
+                          +
                         </span>
                       </button>
                     </li>

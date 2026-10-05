@@ -145,8 +145,17 @@ export default function Arrival({
         and saying so is both more useful and more of an occasion than a noun
         that is true of every screen ever built. Falls back when the day has no
         name yet, or when the beat is a comeback on an unscheduled day.
+
+        On a training day it is the headline: naming the day is what this beat
+        is for, and as an 11px eyebrow it was the smallest thing on the screen.
+        A rest day keeps the quiet label; its picture is the banked week.
       */}
-      <p className={`${enter} ${preview ? "" : "stage"} label text-cyan`} style={step()}>
+      <p
+        className={`${enter} ${preview ? "" : "stage"} ${
+          resting ? "label text-cyan" : "statement text-display text-fg"
+        }`}
+        style={step()}
+      >
         {resting ? "Rest day" : label || "Today"}
       </p>
 

@@ -271,8 +271,13 @@ export default function Crew({
             {adjusting ? "Done" : "Change"}
           </button>
         </div>
-        <p className="statement mt-2 text-display leading-tight text-fg">
-          {challenge.target} {challenge.target === 1 ? "session" : "sessions"} in {monthName}.
+        {/*
+          A target, so it says aiming: "13 sessions in October." with a full
+          stop read as 13 done. Head size, because the crew's own line above is
+          this screen's headline and at 32px this was a second one.
+        */}
+        <p className="head mt-2 text-head leading-tight text-fg">
+          Aiming for {challenge.target} {challenge.target === 1 ? "session" : "sessions"} in {monthName}.
         </p>
 
         <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-raise" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${done} of ${count(challenge.target, "session")} this month`}>
@@ -286,7 +291,7 @@ export default function Crew({
           <span className="tabular text-body text-dim">
             {done} done{left > 0 && ` · ${left} to go`}
           </span>
-          <span className="head tabular shrink-0 text-body text-cyan">
+          <span className="tabular shrink-0 text-body text-dim">
             {daysLeft} {daysLeft === 1 ? "day" : "days"} left
           </span>
         </div>
@@ -470,17 +475,19 @@ export default function Crew({
             Photo, name, and their own words — a caption here is the note they
             wrote after the session, not something composed for an audience.
             No counts on the tiles: the number of likes is not what this is for.
+            Rows divided by hairlines, not panels on the card: a panel inside a
+            card is a card inside a card.
           */}
           {feed.length > 0 && (
             <section className="mt-2.5 rounded-2xl bg-card p-[18px]">
               <p className="label text-dim">What they posted</p>
-              <ul className="mt-3 flex flex-col gap-3">
+              <ul className="mt-1.5 flex flex-col">
                 {feed.map((p) => (
-                  <li key={p.id}>
+                  <li key={p.id} className="border-t border-line first:border-t-0">
                     <button
                       type="button"
                       onClick={() => setOpen(p)}
-                      className="flex w-full items-center gap-3.5 rounded-xl bg-raise/50 p-2.5 text-left transition-colors hover:bg-raise"
+                      className="flex w-full items-center gap-3.5 py-3 text-left transition-opacity hover:opacity-80"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -572,10 +579,17 @@ export default function Crew({
               aria-invalid={trouble === "no-such-crew"}
               className="tabular min-w-0 flex-1 rounded-full bg-raise px-[18px] py-3 text-emphasis tracking-[0.12em] text-fg placeholder:tracking-normal placeholder:text-dim focus:outline-none focus:ring-2 focus:ring-cyan"
             />
+            {/*
+              An outline until there is a code to join with, then this screen's
+              one fill. It was cyan at 30% while empty, which read as broken and
+              left the unrelated Send pill below as the strongest thing here.
+            */}
             <button
               type="submit"
               disabled={!isValidCode(entry) || busy}
-              className="head grid h-11 shrink-0 place-items-center rounded-full bg-cyan px-5 text-body text-ground transition-opacity disabled:opacity-30"
+              className={`head grid h-11 shrink-0 place-items-center rounded-full border px-5 text-body transition-colors duration-quick disabled:opacity-40 ${
+                isValidCode(entry) ? "border-action bg-action text-ground" : "border-line-strong text-cyan"
+              }`}
             >
               Join
             </button>
@@ -584,18 +598,21 @@ export default function Crew({
             <p role="status" className="mt-2 text-body text-dim">
               {trouble === "no-such-crew"
                 ? "No crew with that code. Check a character and try again."
-                : "Could not reach your crew just now. Your training is saved either way — try again in a moment."}
+                : "Could not reach your crew just now. Your training is saved either way. Try again in a moment."}
             </p>
           )}
 
-          <button
-            type="button"
-            onClick={() => void doCreate()}
-            disabled={busy}
-            className="head tap mt-4 self-start text-body text-cyan transition-opacity hover:opacity-70 disabled:opacity-40"
-          >
-            {busy ? "One moment…" : "Or start one and get a code"}
-          </button>
+          {/* .tap's own margin beats a layered mt-*, so the spacing is on the wrapper. */}
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={() => void doCreate()}
+              disabled={busy}
+              className="head tap text-body text-cyan transition-opacity hover:opacity-70 disabled:opacity-40"
+            >
+              {busy ? "One moment…" : "Or start one and get a code"}
+            </button>
+          </div>
         </section>
       )}
 

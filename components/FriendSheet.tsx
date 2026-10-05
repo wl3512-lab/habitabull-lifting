@@ -105,15 +105,29 @@ export default function FriendSheet({
           substrate rather than marked, exactly as it is on her own Progress.
         */}
         <section className="mt-6 rounded-2xl bg-card p-[18px]">
-          <div className="flex items-baseline justify-between gap-3">
+          {/*
+            Both lengths showing, the chosen one raised, like the calendar's
+            Month and Year. It was one cyan link naming the other state, so a
+            six-week grid sat under the words "12 weeks".
+          */}
+          <div className="flex items-center justify-between gap-3">
             <p className="label text-dim">When they train</p>
-            <button
-              type="button"
-              onClick={() => setRange(range === "month" ? "all" : "month")}
-              className="head tap shrink-0 text-body text-cyan transition-opacity hover:opacity-70"
-            >
-              {range === "month" ? "12 weeks" : "6 weeks"}
-            </button>
+            <div className="flex shrink-0 rounded-full bg-raise p-1" role="tablist" aria-label="How far back">
+              {(["month", "all"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  role="tab"
+                  aria-selected={range === r}
+                  onClick={() => setRange(r)}
+                  className={`head h-11 rounded-full px-3.5 text-caption transition-colors duration-quick ${
+                    range === r ? "bg-line text-fg" : "text-dim hover:text-fg"
+                  }`}
+                >
+                  {r === "month" ? "6 weeks" : "12 weeks"}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="mt-3 flex flex-col gap-1" aria-hidden>
             {grid.map((week, i) => (

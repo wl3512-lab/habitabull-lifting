@@ -303,7 +303,7 @@ export default function Calendar({
                   <span
                     aria-hidden
                     className={`mt-0.5 h-1 w-1 rounded-full ${
-                      sched ? "bg-action" : c.hasPhoto ? "bg-cyan" : "bg-transparent"
+                      sched ? "bg-line-strong" : c.hasPhoto ? "bg-cyan" : "bg-transparent"
                     }`}
                   />
                 </button>
@@ -322,7 +322,7 @@ export default function Calendar({
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-cyan" /> Photo
               </li>
               <li className="flex items-center gap-2">
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-action" /> Gym day
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-line-strong" /> Gym day
               </li>
             </ul>
 
@@ -336,7 +336,7 @@ export default function Calendar({
                   })}{" "}
                   ·{" "}
                 </span>
-                <span className="text-action">{peek.label}</span>
+                <span className="text-fg">{peek.label}</span>
               </p>
             )}
           </div>
@@ -344,10 +344,12 @@ export default function Calendar({
           {/*
             The Figma card reads "6 day streak · You're on fire". Weeks, not
             days, per the sobriety-app model — and no hype line, which PRODUCT.md
-            rules out by name. The line underneath it was already right.
+            rules out by name. The line underneath it was already right. Set at
+            head size, not display: at 32px it matched the month's name, and a
+            screen with two headlines has none.
           */}
           <div className="mt-2.5 rounded-2xl bg-card p-[18px]">
-            <p className="statement text-display text-fg">
+            <p className="head text-head text-fg">
               {weeks} {weeks === 1 ? "week" : "weeks"} running
             </p>
             <p className="mt-1.5 text-body text-dim">
