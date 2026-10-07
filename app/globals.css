@@ -297,67 +297,103 @@ body {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-/*
-  The boot screen, in two acts.
-
-  Act one is an arrival: the mark comes up and grows the last 8% into place
-  over `deliberate`, and the name follows it 160ms later. This is the only
-  moment in the app where the brand is the whole screen, and 220ms is not long
-  enough to be an entrance.
-
-  Act two is a breath, and it only ever happens if act one was not enough. It
-  starts at 900ms, which on a warm launch never arrives because the app is
-  already up and this screen is gone. It runs 2.8s a cycle and travels 2.5%,
-  which is under the threshold where the eye reads it as movement and over the
-  one where a still image starts to read as a frozen app.
-
-  A breath rather than a spinner, and the difference between them is a claim
-  about time. A spinner says "this is taking a measurable while, watch it" —
-  and the honest length of this wait is usually a flicker, so a spinner here
-  would be a progress bar for progress nobody can see. A breath says only that
-  the thing on screen is alive. It promises nothing about when it will stop,
-  which is exactly the promise a screen that cannot see the network is in no
-  position to make.
-
-  `ease-in-out` on the breath, and it is the one curve in this file that is not
-  `ease-out-quart`. An entrance decelerates into place because it is arriving
-  somewhere. A cycle is not arriving anywhere, and easing out of both halves of
-  it produces a twitch rather than a breath.
-*/
-@keyframes boot-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* The opening composition is static HTML. Motion never holds up hydration. */
+.boot-screen {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 430px;
+  min-height: 480px;
+  margin-inline: auto;
+  padding: 36px 24px;
+  text-align: center;
 }
 
-@keyframes breathe {
-  0%,
-  100% {
-    transform: none;
-  }
-  50% {
-    transform: scale(1.025);
-  }
+.boot-eyebrow { margin-bottom: 14px; }
+.boot-stage { position: relative; width: min(100%, 300px); height: 284px; }
+.boot-disc {
+  position: absolute;
+  inset: 40px 43px 32px;
+  border-radius: 50%;
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
-
-/*
-  Two animations, one property, and they never overlap: `boot-in` is finished
-  at 300ms and holds nothing afterwards (`backwards`, not `both`), so the mark
-  sits at its own transform for 600ms before the breath picks it up.
-*/
+.boot-orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--color-cyan);
+  stroke-width: 1;
+  opacity: .5;
+}
+.boot-orbit path { stroke-width: 1.5; }
+.boot-shadow {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  width: 158px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--color-deep);
+  transform: translateX(-50%);
+}
 .boot-mark {
-  animation:
-    boot-in var(--duration-deliberate) var(--ease-out-quart) backwards,
-    breathe 2800ms 900ms ease-in-out infinite;
+  position: absolute;
+  bottom: 39px;
+  left: 50%;
+  margin-left: -92px;
+  transform-origin: 50% 100%;
+  animation: boot-warmup 2800ms 600ms ease-in-out infinite;
 }
-
-.boot-name {
-  animation: rise var(--duration-deliberate) 160ms var(--ease-out-quart) backwards;
+.boot-name { margin-top: 14px; }
+.boot-wordmark { font-size: clamp(48px, 17vw, 68px); line-height: 1; letter-spacing: -.025em; }
+.boot-tagline { margin-top: 12px; color: var(--color-dim); font-size: var(--text-emphasis); }
+.boot-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+  margin-top: 40px;
+  color: var(--color-dim);
+  font-size: var(--text-caption);
+}
+.boot-track {
+  display: block;
+  width: 64px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-raise);
+}
+.boot-track span {
+  display: block;
+  width: 26px;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-cyan);
+  animation: boot-sweep 1600ms ease-in-out infinite alternate;
+}
+@keyframes boot-warmup {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-4px) rotate(-1deg); }
+}
+@keyframes boot-sweep {
+  from { transform: translateX(0); }
+  to { transform: translateX(38px); }
+}
+@media (max-height: 620px) {
+  .boot-screen { padding-block: 24px; }
+  .boot-stage { height: 240px; }
+  .boot-disc { inset-block: 20px 22px; }
+  .boot-mark { bottom: 28px; }
+  .boot-shadow { bottom: 19px; }
+  .boot-status { margin-top: 26px; }
 }
 
 /*

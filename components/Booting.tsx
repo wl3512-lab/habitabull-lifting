@@ -1,42 +1,37 @@
-import Bull, { BULL } from "./Bull";
+import Bull from "./Bull";
 
 /**
- * The half second before the app knows anything.
- *
- * Reading localStorage is fast, but it cannot happen until the browser has
- * parsed and run the bundle, and on a cold launch from the home screen that is
- * long enough to see. What filled it was an empty div, so the first thing the
- * app ever showed anybody was nothing: a blank charcoal rectangle, which reads
- * as a page that failed rather than one that is arriving.
- *
- * So it shows the two things that are true before any of her data has loaded:
- * whose app this is, and that it is on its way.
- *
- * All of it is CSS, and that is load-bearing rather than tidy. This renders in
- * the static HTML, so it is painting while the bundle this screen exists to
- * cover is still being parsed. An animation that needed React to start would
- * start at exactly the moment there was no longer anything to wait for.
- *
- * The motion is described in `globals.css` under `.boot-mark`: an arrival, and
- * then a breath if the arrival was not enough. Not a spinner, and the comment
- * there is the argument for why.
+ * The initial HTML, before local data is available. CSS gives the bull a
+ * small warm-up movement while the bundle arrives. The sweep is indeterminate:
+ * it does not imply measured progress, and never delays the ready screen.
  */
 export default function Booting() {
   return (
     <main
-      className="mx-auto flex w-full max-w-[430px] flex-1 flex-col items-center justify-center px-6"
+      className="boot-screen"
       aria-busy="true"
       aria-label="Opening HabitaBull"
     >
-      <div className="boot-mark">
-        <Bull size={BULL.hero} />
+      <p className="boot-eyebrow label text-cyan">Your lifting companion</p>
+      <div className="boot-stage" aria-hidden="true">
+        <div className="boot-disc" />
+        <svg className="boot-orbit" viewBox="0 0 300 284" fill="none">
+          <ellipse cx="150" cy="145" rx="130" ry="105" transform="rotate(-28 150 145)" />
+          <path d="M33 232h38M52 213v38M242 53h24M254 41v24" />
+        </svg>
+        <div className="boot-shadow" />
+        <div className="boot-mark">
+          <Bull size={184} />
+        </div>
       </div>
-      {/*
-        The camel case is the identity, not a styling accident. Same wordmark
-        as the welcome screen, a step down the ramp: on the welcome screen the
-        name is the headline, here it is standing under a picture.
-      */}
-      <p className="statement boot-name mt-5 text-title text-fg">HabitaBull</p>
+      <div className="boot-name">
+        <p className="statement boot-wordmark">HabitaBull</p>
+        <p className="boot-tagline">Built for coming back.</p>
+      </div>
+      <div className="boot-status" role="status">
+        <span className="boot-track" aria-hidden="true"><span /></span>
+        <span>Opening your space</span>
+      </div>
     </main>
   );
 }
