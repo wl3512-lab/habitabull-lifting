@@ -9,11 +9,12 @@ import {
   NAME_MAX,
   cleanName,
   fromSession,
+  liftsNotIn,
   makeWorkout,
   savedAs,
   shareableFromSession,
 } from "@/lib/workouts";
-import type { Profile, SavedWorkout, Session } from "@/lib/types";
+import type { PlannedExercise, Profile, SavedWorkout, Session } from "@/lib/types";
 
 /**
  * The session, written down (deck p29/p30: "option to write notes", "option to
@@ -47,6 +48,7 @@ export default function AfterWorkout({
   workouts,
   onSaveWorkout,
   onShareWorkout,
+  onAddToWorkout,
 }: {
   session: Session;
   records: string[];
@@ -64,6 +66,15 @@ export default function AfterWorkout({
   onSaveWorkout?: (w: SavedWorkout) => void;
   /** Share the named workout to the crew as copyable lifts, never numbers. */
   onShareWorkout?: (w: SharedDay) => Promise<boolean | void> | boolean | void;
+  /**
+   * Put lifts she added during one of her own workouts into that workout.
+   *
+   * Asked, never assumed: starting a saved workout off the list is a one-off
+   * by design, and the one-off is what makes adding a lift at the rack safe.
+   * This is the other half of it — the lift was hers, the workout is hers, and
+   * until now the two never met.
+   */
+  onAddToWorkout?: (workoutId: string, lifts: PlannedExercise[]) => void;
 }) {
   const remembered = profile.sharePhotos === true;
   const [note, setNote] = useState(session.note ?? "");
@@ -92,6 +103,27 @@ export default function AfterWorkout({
   const held = savedAs(workouts ?? [], lineup);
   const [workoutName, setWorkoutName] = useState("");
   const [kept, setKept] = useState<string | null>(null);
+  /*
+    The workout this session was started from, and what she did that it does
+    not have. Only a lift she actually logged sets on counts, because `lineup`
+    is read from the sets that happened: a lift added and then skipped is not
+    something to write into a plan.
+  */
+  const ranWorkout = session.workoutId
+    ? (workouts ?? []).find((w) => w.id === session.workoutId)
+    : undefined;
+  const newLifts = ranWorkout ? liftsNotIn(ranWorkout, lineup) : [];
+  /*
+    What she said yes to, kept by name.
+
+    Not a boolean: the moment the lifts land in the workout they stop being
+    lifts the workout is missing, so the question answers itself out of
+    existence and the card underneath it — "keep this one?", about saving a
+    whole new workout — took the space. Which read as the app having forgotten
+    what she had just pressed.
+  */
+  const [addedNames, setAddedNames] = useState<string[] | null>(null);
+  const offerAdd = Boolean(onAddToWorkout && ranWorkout && (newLifts.length > 0 || addedNames));
   const [crewShare, setCrewShare] = useState<"idle" | "sharing" | "shared" | "failed">("idle");
 
   const hasCrew = enabled() && Boolean(crewCode());
@@ -214,7 +246,53 @@ export default function AfterWorkout({
         and the note because it is about what just happened, and it is skippable
         by being ignored, like everything else here.
       */}
-      {(onSaveWorkout || onShareWorkout) && impromptu && lineup.length > 0 && (
+      {/*
+        A lift she added at the rack, offered to the workout she was doing.
+
+        This is the question the screen could not ask before: the session knew
+        it was a one-off and nothing recorded what it was a one-off *of*, so
+        "add this to my leg day" meant going to the editor afterwards and
+        rebuilding it by hand, from memory, after a workout.
+      */}
+      {offerAdd && ranWorkout && (
+        <section className="mt-2.5 rounded-2xl bg-card p-[18px]">
+          {addedNames ? (
+            <>
+              <p className="label text-done">Added</p>
+              <p className="mt-1.5 text-emphasis leading-snug text-fg">
+                {ranWorkout.name} has {addedNames.join(", ")} now.
+              </p>
+              <p className="mt-1 text-body leading-snug text-dim">
+                Every day running that workout picks {addedNames.length === 1 ? "it" : "them"} up.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="label text-dim">Keep in {ranWorkout.name}?</p>
+              <p className="mt-1.5 text-emphasis leading-snug text-fg">
+                You did {newLifts.map((e) => nameOf(e.exerciseId)).join(", ")}, which{" "}
+                {newLifts.length === 1 ? "is not" : "are not"} in it.
+              </p>
+              <p className="mt-1 text-body leading-snug text-dim">
+                Today stays today either way. This is about the next one.
+              </p>
+              <Pill
+                size="sm"
+                variant="ghost"
+                className="mt-3 h-11 w-full"
+                onClick={() => {
+                  onAddToWorkout?.(ranWorkout.id, newLifts);
+                  setAddedNames(newLifts.map((e) => nameOf(e.exerciseId)));
+                }}
+              >
+                Add to {ranWorkout.name}
+              </Pill>
+            </>
+          )}
+        </section>
+      )}
+
+      {(onSaveWorkout || onShareWorkout) && impromptu && !offerAdd && lineup.length > 0 && (
         <section className="mt-2.5 rounded-2xl bg-card p-[18px]">
           {(kept ?? held) ? (
             <>

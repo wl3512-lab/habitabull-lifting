@@ -5,11 +5,11 @@ import { adjustedLine, readConstraints } from "@/lib/adjust";
 import type { Constraints } from "@/lib/constraints";
 import { byId, nameOf } from "@/lib/exercises";
 import { Pill } from "./ui";
-import { generateRoutine } from "@/lib/engine";
+import { generateRoutine, sessionTarget } from "@/lib/engine";
 import { count } from "@/lib/plural";
 import { libraryChoices, sameLineup, weekChoices } from "@/lib/workouts";
 import { TEMPLATES } from "@/lib/templates";
-import type { PlannedExercise, Profile, Routine, SavedWorkout } from "@/lib/types";
+import type { PlannedExercise, Profile, Routine, SavedWorkout, Session } from "@/lib/types";
 import type { TemplateId } from "@/lib/templates";
 
 const SHORT = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -19,6 +19,113 @@ export interface WorkoutChoice {
   label: string;
   exercises: PlannedExercise[];
   template?: TemplateId;
+  /**
+   * The saved workout it came from, when it came from one. Running it is still
+   * a one-off for the week; this is what lets the screen at the end offer to
+   * put a lift she added into the workout she was doing, which is the one
+   * thing that was impossible before: the session knew it was "adapted" and
+   * nothing knew what it had been adapted from.
+   */
+  workoutId?: string;
+}
+
+/**
+ * One lift on the preview, which can be slid off it.
+ *
+ * Removing a lift here is about today and nothing else — the saved workout is
+ * not edited, the week is not edited — so the gesture is the whole control and
+ * there is no confirm behind it. Put back is one tap on Undo underneath.
+ *
+ * The drag only ever goes left and only commits past 72px, which is far enough
+ * that it cannot be the tail of a scroll. A vertical move of more than 10px
+ * hands the gesture back to the page: this list is inside a scrolling screen
+ * and a row that eats the scroll is worse than a row that cannot be removed.
+ * `touch-action: pan-y` tells the browser the same thing up front.
+ *
+ * Everything the gesture does, the ✕ does. A gesture is not a control until
+ * there is a button that does the same job, and a swipe is unreachable from a
+ * keyboard and invisible to a screen reader.
+ */
+function LiftRow({
+  name,
+  shape,
+  onRemove,
+}: {
+  name: string;
+  shape: string;
+  onRemove: () => void;
+}) {
+  const [dx, setDx] = useState(0);
+  const from = useRef<{ x: number; y: number } | null>(null);
+  const dragging = useRef(false);
+
+  return (
+    <li className="relative overflow-hidden border-t border-line first:border-t-0">
+      {/* What is under the row, revealed as it moves. Never red: nothing in
+          this product is, and a lift being taken off today is not a failure. */}
+      <span
+        aria-hidden
+        className="absolute inset-y-0 right-0 flex items-center pr-[18px] text-body text-dim"
+      >
+        Remove
+      </span>
+      <div
+        className="relative flex min-h-14 touch-pan-y items-center justify-between gap-3 bg-card px-[18px] py-3"
+        style={{ transform: `translateX(${dx}px)`, transition: dragging.current ? "none" : "transform 160ms ease-out" }}
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          from.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerMove={(e) => {
+          if (!from.current) return;
+          const moveX = e.clientX - from.current.x;
+          const moveY = e.clientY - from.current.y;
+          if (!dragging.current) {
+            if (Math.abs(moveY) > 10) {
+              from.current = null;
+              return;
+            }
+            if (moveX > -10) return;
+            dragging.current = true;
+            // Capture keeps the row following a thumb that wanders off it. Not
+            // every pointer can be captured (a synthetic one cannot), and a
+            // throw here would take the gesture down with it.
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // The drag still works; it just stops if the thumb leaves.
+            }
+          }
+          setDx(Math.max(-120, Math.min(0, moveX)));
+        }}
+        onPointerUp={() => {
+          const gone = dx < -72;
+          from.current = null;
+          dragging.current = false;
+          if (gone) onRemove();
+          else setDx(0);
+        }}
+        onPointerCancel={() => {
+          from.current = null;
+          dragging.current = false;
+          setDx(0);
+        }}
+      >
+        <span className="head min-w-0 truncate text-emphasis text-fg">{name}</span>
+        <span className="flex shrink-0 items-center gap-3">
+          <span className="tabular text-body text-dim">{shape}</span>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Remove ${name} from today`}
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-emphasis text-dim transition-colors hover:bg-raise hover:text-fg"
+          >
+            ✕
+          </button>
+        </span>
+      </div>
+    </li>
+  );
 }
 
 /**
@@ -53,6 +160,7 @@ export default function PickWorkout({
   workouts = [],
   routines,
   dayLibrary,
+  sessions = [],
   today,
   planned,
   onStartPlanned,
@@ -72,6 +180,14 @@ export default function PickWorkout({
    * she shaped it.
    */
   dayLibrary?: Record<string, PlannedExercise[]>;
+  /**
+   * Her logged history, which is where the numbers on the preview come from.
+   * A saved workout stores the shape it was saved with; what she will actually
+   * be handed is last time's weight and reps, so showing the stored numbers is
+   * showing her something that is about to be replaced. "0 × 8" under a lift
+   * she has done for months was the version of that nobody could read past.
+   */
+  sessions?: Session[];
   /** Today's weekday, so the rest day can be named rather than implied. */
   today: number;
   /**
@@ -103,6 +219,17 @@ export default function PickWorkout({
     she can see. So a tap opens it first, and Start is the second tap.
   */
   const [preview, setPreview] = useState<{ choice: WorkoutChoice; under?: string } | null>(null);
+  /*
+    Lifts she has taken off the preview. Held by id rather than as an edited
+    copy of the lineup, so "put them back" is one line and the workout itself
+    is never the thing being changed. Cleared when another workout is opened.
+  */
+  const [dropped, setDropped] = useState<string[]>([]);
+  /** Opening or leaving a preview starts it whole again. */
+  function openPreview(next: { choice: WorkoutChoice; under?: string } | null) {
+    setDropped([]);
+    setPreview(next);
+  }
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
 
@@ -252,13 +379,28 @@ export default function PickWorkout({
 
   if (preview) {
     const { choice, under } = preview;
+    /*
+      What she will actually be handed, rather than what the workout stores.
+
+      A saved lineup carries the sets and reps it was saved with; the session
+      is built from her history, so the numbers on this screen were a different
+      claim from the ones on the next one. A lift saved with no sets on it read
+      "0 × 8" under a lift she has done for months.
+    */
+    const shapeOf = (e: PlannedExercise) => {
+      const t = sessionTarget(e.exerciseId, sessions, profile.level, e);
+      return byId(e.exerciseId)?.cardio ? count(t.reps, "minute") : `${t.sets} × ${t.reps}`;
+    };
+    const lineup = dropped.length
+      ? choice.exercises.filter((e) => !dropped.includes(e.exerciseId))
+      : choice.exercises;
     return (
       <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col px-6 pb-10 pt-12">
         <div className="flex items-start justify-between gap-4">
           <p className="label text-cyan">Just today</p>
           <button
             type="button"
-            onClick={() => setPreview(null)}
+            onClick={() => openPreview(null)}
             className="head tap -mt-0.5 shrink-0 text-body text-cyan transition-opacity hover:opacity-70"
           >
             Back
@@ -266,29 +408,59 @@ export default function PickWorkout({
         </div>
         <h1 className="statement mt-2 text-figure text-fg">{choice.label}</h1>
         <p className="mt-1 text-emphasis text-dim">
-          {count(choice.exercises.length, "lift")}
+          {count(lineup.length, "lift")}
           {under ? ` · ${under}` : ""}
         </p>
 
+        {/*
+          Editable here because here is where she reads it. The list was a
+          statement to accept or go back from, so "this one, without the leg
+          press" meant starting it and skipping a lift in the session, or going
+          to the editor and changing the workout itself for every week after
+          this one. Neither is what she meant.
+        */}
         <ul className="mt-6 overflow-hidden rounded-2xl bg-card">
-          {choice.exercises.map((e) => (
-            <li
+          {lineup.map((e) => (
+            <LiftRow
               key={e.exerciseId}
-              className="flex min-h-14 items-center justify-between gap-3 border-t border-line px-[18px] py-3 first:border-t-0"
-            >
-              <span className="head min-w-0 truncate text-emphasis text-fg">{nameOf(e.exerciseId)}</span>
-              <span className="tabular shrink-0 text-body text-dim">
-                {byId(e.exerciseId)?.cardio ? count(e.reps, "minute") : `${e.sets} × ${e.reps}`}
-              </span>
-            </li>
+              name={nameOf(e.exerciseId)}
+              shape={shapeOf(e)}
+              onRemove={() => setDropped((list) => [...list, e.exerciseId])}
+            />
           ))}
         </ul>
-        <p className="mt-3 text-body leading-snug text-dim">
-          Your week stays as it is. The weights come from what you lifted last time.
-        </p>
+        {dropped.length > 0 ? (
+          <div className="mt-3 flex items-baseline justify-between gap-3">
+            <p className="text-body leading-snug text-dim">
+              {count(dropped.length, "lift")} off, just for today. {choice.label} keeps them.
+            </p>
+            <button
+              type="button"
+              onClick={() => setDropped([])}
+              className="head tap shrink-0 text-body text-cyan transition-opacity hover:opacity-70"
+            >
+              Undo
+            </button>
+          </div>
+        ) : (
+          <p className="mt-3 text-body leading-snug text-dim">
+            Your week stays as it is. The weights come from what you lifted last time, and
+            you can slide a lift off for today.
+          </p>
+        )}
 
         <div className="mt-auto pt-8">
-          <Pill onClick={() => onPick(choice)}>Start workout</Pill>
+          <Pill
+            onClick={() => onPick({ ...choice, exercises: lineup })}
+            disabled={lineup.length === 0}
+          >
+            Start workout
+          </Pill>
+          {lineup.length === 0 && (
+            <p className="mt-2.5 text-center text-body text-dim">
+              Nothing left to do. Put one back, or go and pick something else.
+            </p>
+          )}
         </div>
       </main>
     );
@@ -417,8 +589,13 @@ export default function PickWorkout({
                 under="Saved by you"
                 exercises={w.exercises}
                 onClick={() =>
-                  setPreview({
-                    choice: { label: w.name, exercises: w.exercises, template: w.template },
+                  openPreview({
+                    choice: {
+                      label: w.name,
+                      exercises: w.exercises,
+                      template: w.template,
+                      workoutId: w.id,
+                    },
                     under: "Saved by you",
                   })
                 }
@@ -439,7 +616,7 @@ export default function PickWorkout({
                 under={`Your ${onDays(c.days)}`}
                 exercises={c.exercises}
                 onClick={() =>
-                  setPreview({
+                  openPreview({
                     choice: { label: c.label, exercises: c.exercises, template: c.template },
                     under: `Your ${onDays(c.days)}`,
                   })
@@ -461,7 +638,7 @@ export default function PickWorkout({
                 under="Not in your week any more"
                 exercises={c.exercises}
                 onClick={() =>
-                  setPreview({
+                  openPreview({
                     choice: { label: c.label, exercises: c.exercises, template: c.template },
                     under: "Not in your week any more",
                   })
@@ -483,7 +660,7 @@ export default function PickWorkout({
                 hint={c.template.hint}
                 exercises={c.exercises}
                 onClick={() =>
-                  setPreview({
+                  openPreview({
                     choice: { label: c.template.label, exercises: c.exercises, template: c.template.id },
                     under: c.template.hint,
                   })

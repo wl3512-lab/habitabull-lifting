@@ -69,6 +69,44 @@ export function saveWorkout(list: SavedWorkout[] = [], workout: SavedWorkout): S
   return list.map((w, i) => (i === at ? { ...workout, id: w.id, createdAt: w.createdAt } : w));
 }
 
+/**
+ * Lifts she trained that the workout she ran does not have.
+ *
+ * Starting a saved workout from the list is a one-off by design: the session
+ * is marked `adapted`, which is what stops a Thursday improvisation rewriting
+ * the plan. The cost is that adding a lift at the rack during one of her own
+ * workouts went nowhere. The lift was in the session, the session was over,
+ * and the workout she had just done four sets of it in did not have it.
+ *
+ * So the question gets asked instead of answered: these are the lifts worth
+ * offering, and nothing is written unless she says yes.
+ */
+export function liftsNotIn(workout: SavedWorkout, lineup: PlannedExercise[]): PlannedExercise[] {
+  const has = new Set(workout.exercises.map((e) => e.exerciseId));
+  return lineup.filter((e) => !has.has(e.exerciseId));
+}
+
+/**
+ * Add lifts to a saved workout, in the order she did them.
+ *
+ * Appended rather than inserted: the workout's own order is a decision she
+ * made, and a lift added at the end of a session is a lift she did at the end.
+ * A lift it already has is skipped rather than duplicated — she may well have
+ * done it twice, and a workout listing Leg Press twice is not a plan.
+ */
+export function addLifts(
+  list: SavedWorkout[] = [],
+  id: string,
+  lifts: PlannedExercise[]
+): SavedWorkout[] {
+  return list.map((w) => {
+    if (w.id !== id) return w;
+    const add = liftsNotIn(w, lifts);
+    if (!add.length) return w;
+    return { ...w, exercises: [...w.exercises.map((e) => ({ ...e })), ...add.map((e) => ({ ...e }))] };
+  });
+}
+
 export function removeWorkout(list: SavedWorkout[] = [], id: string): SavedWorkout[] {
   return list.filter((w) => w.id !== id);
 }

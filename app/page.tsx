@@ -43,7 +43,7 @@ import { applyPlan } from "@/lib/plan";
 import { shareLineup } from "@/lib/day-fit";
 import { enabled, publishPlan, pushCheckins } from "@/lib/cloud";
 import { setCustomExercises } from "@/lib/exercises";
-import { relabel, removeWorkout, renameWorkout, saveWorkout, syncWorkouts, withSharedWorkout } from "@/lib/workouts";
+import { addLifts, relabel, removeWorkout, renameWorkout, saveWorkout, syncWorkouts, withSharedWorkout } from "@/lib/workouts";
 import { challengeFor } from "@/lib/crew";
 import { launchPlaylist } from "@/lib/spotify";
 import { greetingMood } from "@/lib/voice";
@@ -65,7 +65,7 @@ import { weekStrip } from "@/lib/calendar";
 import { setBusy } from "@/lib/busy";
 import type { SharedDay } from "@/lib/cloud";
 import type { Constraints } from "@/lib/constraints";
-import type { AppState, Challenge, Goal, Profile, Routine, SavedWorkout, Session } from "@/lib/types";
+import type { AppState, Challenge, Goal, PlannedExercise, Profile, Routine, SavedWorkout, Session } from "@/lib/types";
 
 /**
  * What a quick workout is called, on the home screen, in the calendar and in
@@ -416,6 +416,9 @@ export default function Page() {
         ),
         startedAt: new Date().toISOString(),
         adapted: true,
+        // Which of her workouts this is, when it is one of hers. `adapted`
+        // says the week does not change; this says what she was doing.
+        workoutId: choice.workoutId,
       }),
     }));
     setView(isComeback ? "comeback" : "log");
@@ -520,6 +523,28 @@ export default function Page() {
         r.day === day || r.workoutId === kept.id
           ? { ...r, workoutId: kept.id, label: kept.name, exercises: kept.exercises.map((e) => ({ ...e })) }
           : r
+      );
+      return applyPlan({ ...s, workouts }, routines, s.profile.level, today);
+    });
+  }
+
+  /**
+   * A lift she added mid-session, into the workout she was running.
+   *
+   * It reaches the days of her week that run that workout too, the same way an
+   * edit in the editor does — a workout and the days linked to it are one
+   * thing, and leaving them disagreed is how Monday ends up being a workout
+   * nobody saved. Today is already logged and is not touched: this is about
+   * the next time.
+   */
+  function addToWorkout(id: string, lifts: PlannedExercise[]) {
+    setState((s) => {
+      if (!s.profile) return s;
+      const workouts = addLifts(s.workouts, id, lifts);
+      const updated = workouts.find((w) => w.id === id);
+      if (!updated) return s;
+      const routines = s.routines.map((r) =>
+        r.workoutId === id ? { ...r, exercises: updated.exercises.map((e) => ({ ...e })) } : r
       );
       return applyPlan({ ...s, workouts }, routines, s.profile.level, today);
     });
@@ -638,6 +663,7 @@ export default function Page() {
           workouts={state.workouts}
           onSaveWorkout={keepWorkout}
           onShareWorkout={shareWorkoutWithCrew}
+          onAddToWorkout={addToWorkout}
           onProfile={(p: Profile) => setState((s) => ({ ...s, profile: p }))}
           onSave={(note?: string) => {
             setState((s) => ({
@@ -1008,6 +1034,7 @@ export default function Page() {
         workouts={state.workouts}
         routines={routines}
         dayLibrary={state.dayLibrary}
+        sessions={sessions}
         today={dow}
         /*
           What today already is, when it is anything. The list shows it as the

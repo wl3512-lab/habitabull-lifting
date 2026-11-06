@@ -313,6 +313,20 @@ function gallery(challenge: Challenge) {
             <Frame n="04c" name="Set logged · a best" note="The same beat when the set beats a real prior number: one step up, a larger disc in cyan for arrival rather than green for done, on the same dark ground. The floods stay with Welcome and the PR. Never on a first-ever log of a lift: a best has to have something to beat, or the word means nothing.">
               <SetLogged summary="150 lb × 6" best resting={false} onSkip={f.noop} />
             </Frame>
+            <Frame
+              n="04c2"
+              name="Set logged · a lift you have never done"
+              note="The middle rung, and the one that was missing. A first-ever log is not a best — there is nothing to beat, and saying otherwise is empty — but it is not routine either: it is the set every later session reads its weight, reps and sets back from, which is what the line underneath says."
+            >
+              <SetLogged
+                summary="27.5 lb × 12"
+                best={false}
+                first
+                lift="Cable Crossover"
+                resting
+                onSkip={f.noop}
+              />
+            </Frame>
             <Frame n="04d" name="Comeback" note="The one the product is built for: opening a workout after a week or more away. Retention is the unsolved problem and coming back is the skill, so returning gets its own beat before the first set — in cyan, the colour this system uses for arrival, with the bull doing the work rather than a badge. No day count, no 'you missed N days'; the gap is not a mark against anyone.">
               <Comeback seed={3} onDone={f.noop} />
             </Frame>
@@ -341,6 +355,7 @@ function gallery(challenge: Challenge) {
                 profile={f.profile}
                 workouts={f.workouts}
                 routines={f.routines}
+                sessions={f.sessions}
                 today={3}
                 planned={{ label: f.routines[1].label, exercises: f.routines[1].exercises }}
                 onStartPlanned={f.noop}
@@ -355,6 +370,7 @@ function gallery(challenge: Challenge) {
                 profile={f.profile}
                 workouts={f.workouts}
                 routines={f.routines}
+                sessions={f.sessions}
                 /* A push day she shaped months ago and no longer trains. */
                 dayLibrary={{
                   push: [
@@ -492,6 +508,39 @@ function gallery(challenge: Challenge) {
                 session={{ ...f.lastSession, note: "Felt strong. Go up 5 lb next time." }}
                 records={["back-squat"]}
                 profile={f.profile}
+                onProfile={f.noop}
+                onSave={f.noop}
+                onSkip={f.noop}
+              />
+            </Frame>
+            <Frame
+              n="16c"
+              name="After the workout · into the workout you were doing"
+              note="Starting one of her own workouts off the list is a one-off: the week does not move, which is what makes adding a lift at the rack safe. The cost was that the lift went nowhere — the session knew it was a one-off and nothing recorded what it was a one-off of. It does now, so the question can be asked here instead of rebuilt from memory in the editor afterwards."
+            >
+              <AfterWorkout
+                session={{
+                  ...f.lastSession,
+                  label: "Leg day",
+                  adapted: true,
+                  workoutId: "own-leg-day-1",
+                  note: undefined,
+                  exercises: [
+                    ...f.lastSession.exercises,
+                    {
+                      exerciseId: "cable-crossover",
+                      sets: [
+                        { weight: 25, reps: 12, done: true },
+                        { weight: 25, reps: 12, done: true },
+                        { weight: 27.5, reps: 10, done: true },
+                      ],
+                    },
+                  ],
+                }}
+                records={[]}
+                profile={f.profile}
+                workouts={f.workouts}
+                onAddToWorkout={f.noop}
                 onProfile={f.noop}
                 onSave={f.noop}
                 onSkip={f.noop}

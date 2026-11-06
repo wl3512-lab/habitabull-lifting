@@ -152,6 +152,16 @@ export interface Session {
    */
   adapted?: boolean;
   /**
+   * The saved workout this session was started from, when it was started from
+   * one. Running a custom workout off the "what are you doing?" list is a
+   * one-off — the session is `adapted`, the week does not change — and that is
+   * right for the week and wrong for the workout itself: a lift added at the
+   * rack had nowhere to go, because nothing recorded which of her workouts was
+   * on the stand. This is that record, and it is read once, on the screen that
+   * offers to put the lift where she already thinks it is.
+   */
+  workoutId?: string;
+  /**
    * A workout with no plan behind it, built one lift at a time as it happened:
    * pick a lift, log its sets, pick the next. The whole session is the picker
    * and the set row, which is why it needs a flag rather than being inferred

@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  addLifts,
   cleanName,
   fromSession,
+  libraryChoices,
+  liftsNotIn,
   makeWorkout,
   nameClash,
   placeOn,
   relabel,
   removeWorkout,
   renameWorkout,
-  saneWorkouts,
-  shareableFromSession,
   sameLineup,
-  savedAs,
+  saneWorkouts,
   saveWorkout,
-  libraryChoices,
-  weekChoices,
+  savedAs,
+  shareableFromSession,
   suggestName,
   syncWorkouts,
+  weekChoices,
   withSharedWorkout,
   yourWorkoutsCategory,
 } from "./workouts";
@@ -499,5 +501,57 @@ describe("renaming a saved workout", () => {
     const out = relabel(week, "own-legs", "Legs and abs");
     expect(out[0].label).toBe("Legs and abs");
     expect(out[1].label).toBe("Leg day");
+  });
+});
+
+describe("a lift added during one of her own workouts", () => {
+  const legs = (): SavedWorkout => ({
+    id: "own-leg-day-1",
+    name: "Leg day w abs",
+    createdAt: "2026-10-01T18:00:00.000Z",
+    exercises: [
+      { exerciseId: "hip-thrust", sets: 3, reps: 8, weight: 135 },
+      { exerciseId: "leg-press", sets: 3, reps: 8, weight: 180 },
+    ],
+  });
+
+  const trained = [
+    { exerciseId: "hip-thrust", sets: 3, reps: 8, weight: 135 },
+    { exerciseId: "leg-press", sets: 3, reps: 8, weight: 180 },
+    { exerciseId: "ab-crunch", sets: 3, reps: 10, weight: 40 },
+  ];
+
+  it("is the only thing offered — what it already has is not news", () => {
+    expect(liftsNotIn(legs(), trained).map((e) => e.exerciseId)).toEqual(["ab-crunch"]);
+  });
+
+  it("goes on the end, in the order she did it", () => {
+    const next = addLifts([legs()], "own-leg-day-1", trained);
+    expect(next[0].exercises.map((e) => e.exerciseId)).toEqual([
+      "hip-thrust",
+      "leg-press",
+      "ab-crunch",
+    ]);
+  });
+
+  it("never lands twice, however many times she says yes", () => {
+    const once = addLifts([legs()], "own-leg-day-1", trained);
+    const twice = addLifts(once, "own-leg-day-1", trained);
+    expect(twice[0].exercises).toHaveLength(3);
+    // Nothing to add is the same workout back, not a rebuilt copy of it.
+    expect(twice[0]).toBe(once[0]);
+  });
+
+  it("leaves every other workout alone", () => {
+    const other: SavedWorkout = { ...legs(), id: "own-push-1", name: "Push" };
+    const next = addLifts([legs(), other], "own-leg-day-1", trained);
+    expect(next[1]).toBe(other);
+  });
+
+  it("hands the workout its own copies, so the session cannot edit it later", () => {
+    const lifts = trained.map((e) => ({ ...e }));
+    const next = addLifts([legs()], "own-leg-day-1", lifts);
+    lifts[2].sets = 99;
+    expect(next[0].exercises[2].sets).toBe(3);
   });
 });
