@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resumePosition, replaceSessionSets, unfinishedSessions, startedAgo, finishSession, secondsRemaining, endTimedWork } from "./session-memory";
+import { resumePosition, replaceSessionSets, unfinishedSessions, startedAgo, finishSession, secondsRemaining, endTimedWork, nextUnfinished, doneSetsOf } from "./session-memory";
 import { historyFor } from "./engine";
 import type { Session } from "./types";
 
@@ -119,3 +119,71 @@ it("keeps the load-the-bar answer through a backup restore", async () => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("where to go when a lift is finished", () => {
+  /*
+    The bug this is here for: a lift added at the rack is appended, so the
+    screen read "last in the list" as "last of the session". Finishing it
+    offered Finish workout as the orange button with two untouched lifts above
+    it, and one tap ended the session.
+  */
+  const half = (): Session => ({
+    date: "2026-10-20",
+    label: "Leg day w abs",
+    exercises: [
+      { exerciseId: "hip-thrust", sets: [{ weight: 135, reps: 8, done: true }] },
+      { exerciseId: "leg-press", sets: [{ weight: 180, reps: 8, done: false }] },
+      { exerciseId: "ab-crunch", sets: [{ weight: 40, reps: 10, done: false }] },
+    ],
+  });
+
+  it("sends her back to the lift she has not done, from the end of the list", () => {
+    const added = half();
+    added.exercises[1].sets[0].done = true;
+    added.exercises[2].sets[0].done = true;
+    added.exercises.push({ exerciseId: "cable-curl", sets: [{ weight: 25, reps: 10, done: false }] });
+    // Standing on the added lift with it unfinished: it is its own answer.
+    expect(nextUnfinished(added, 3)).toBe(3);
+  });
+
+  it("wraps, because the work left is usually behind her", () => {
+    const s = half();
+    s.exercises.push({ exerciseId: "cable-curl", sets: [{ weight: 25, reps: 10, done: true }] });
+    expect(nextUnfinished(s, 3)).toBe(1);
+  });
+
+  it("is null only when there is nothing left anywhere", () => {
+    const s = half();
+    for (const e of s.exercises) for (const set of e.sets) set.done = true;
+    expect(nextUnfinished(s, 0)).toBeNull();
+    expect(nextUnfinished(s, 2)).toBeNull();
+  });
+
+  it("skips the lift she is standing on when that one is done", () => {
+    const s = half();
+    s.exercises[1].sets[0].done = true;
+    expect(nextUnfinished(s, 1)).toBe(2);
+  });
+});
+
+describe("what she has already done today", () => {
+  it("is every logged set of that lift, and nothing planned", () => {
+    const s: Session = {
+      date: "2026-10-20",
+      label: "Push",
+      exercises: [
+        {
+          exerciseId: "bench-press",
+          sets: [
+            { weight: 135, reps: 5, done: true },
+            { weight: 145, reps: 5, done: true },
+            { weight: 155, reps: 5, done: false },
+          ],
+        },
+        { exerciseId: "db-row", sets: [{ weight: 45, reps: 10, done: true }] },
+      ],
+    };
+    expect(doneSetsOf(s, "bench-press").map((x) => x.weight)).toEqual([135, 145]);
+    expect(doneSetsOf(s, "squat")).toEqual([]);
+  });
+});

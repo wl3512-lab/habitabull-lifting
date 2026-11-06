@@ -364,7 +364,18 @@ export default function RestTimer({
         </div>
       )}
 
-      {!working && (onAddSet || onDropSet) && (
+      {/*
+        Two controls for one decision, so one of them goes.
+
+        Resting after the last set of a lift, this row was the set count of the
+        lift *coming up* while "One more set of Hip Thrust" sat directly above
+        it about the lift just finished. Both read as "add a set here" and only
+        one of them was about the thing she had in mind, which is the lift she
+        is standing at the rack of. The count of the next lift is still on its
+        own screen, under the button that logs it, which is where she is when
+        that decision is actually in front of her.
+      */}
+      {!working && !oneMore && (onAddSet || onDropSet) && (
         <div className="mt-3 flex items-center justify-center gap-3">
           <button
             type="button"

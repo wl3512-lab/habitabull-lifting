@@ -24,6 +24,34 @@ export function replaceSessionSets(session: Session, index: number, sets: Logged
     completedAt: exercises.some(e => e.sets.some(s => !s.done)) ? undefined : session.completedAt };
 }
 
+/**
+ * The next lift with work left in it, starting after `from` and wrapping.
+ *
+ * A lift added mid-session lands at the end of the list, so finishing it used
+ * to mean reaching the end of the session as far as the screen was concerned:
+ * the footer offered Finish while two lifts she had not touched sat above it,
+ * and Finish is the orange button. Position in the list is not the same thing
+ * as work left, and this is the question the screen actually wants answered.
+ *
+ * Wrapping is the point. The lifts still to do are usually *behind* her by the
+ * time she adds one.
+ */
+export function nextUnfinished(session: Session, from: number): number | null {
+  const n = session.exercises.length;
+  for (let step = 1; step <= n; step += 1) {
+    const i = (from + step) % n;
+    if (session.exercises[i].sets.some(s => !s.done)) return i;
+  }
+  return null;
+}
+
+/** Sets logged against a lift so far today, newest last. */
+export function doneSetsOf(session: Session, exerciseId: string): LoggedSet[] {
+  return session.exercises
+    .filter(e => e.exerciseId === exerciseId)
+    .flatMap(e => e.sets.filter(s => s.done));
+}
+
 /** How long an unfinished workout is offered back after she started it. */
 export const RESUME_WINDOW_MS = 24 * 60 * 60 * 1000;
 

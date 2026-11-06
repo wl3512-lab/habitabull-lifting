@@ -1,29 +1,30 @@
 import { describe, expect, it } from "vitest";
 import {
+  LEVEL_SETS,
+  alternativesFor,
   buildSession,
-  sessionTarget,
   generateRoutine,
-  rebuildDay,
+  lastSetCount,
+  mergeDayLibrary,
+  mergeRebuild,
+  musclesIn,
   nextTarget,
-  plannedShape,
+  overlayDayLibrary,
   personalRecord,
   pickExercise,
-  roundToIncrement,
-  startingWeight,
-  streakWeeks,
-  restSeconds,
-  mergeRebuild,
-  alternativesFor,
-  musclesIn,
-  rememberLineup,
-  mergeDayLibrary,
-  overlayDayLibrary,
-  repsFor,
-  suggestFrom,
-  LEVEL_SETS,
+  plannedShape,
+  rebuildDay,
   reconcileWeek,
   refreshOpenDay,
+  rememberLineup,
+  repsFor,
+  restSeconds,
+  roundToIncrement,
   samePlan,
+  sessionTarget,
+  startingWeight,
+  streakWeeks,
+  suggestFrom,
   unfilled,
 } from "./engine";
 import { byId } from "./exercises";
@@ -1329,5 +1330,50 @@ describe("a week arrives named and empty", () => {
     );
     // The new day is full body, which the library deliberately never holds.
     expect(week.find((r) => r.day === 4)?.exercises).toEqual([]);
+  });
+});
+
+describe("how many sets she did of it last time", () => {
+  const sessions: Session[] = [
+    {
+      date: "2026-10-06",
+      label: "Pull",
+      exercises: [{ exerciseId: "cable-curl", sets: [
+        { weight: 25, reps: 10, done: true },
+        { weight: 25, reps: 10, done: true },
+      ] }],
+    },
+    {
+      date: "2026-10-13",
+      label: "Pull",
+      exercises: [{ exerciseId: "cable-curl", sets: [
+        { weight: 30, reps: 10, done: true },
+        { weight: 30, reps: 10, done: true },
+        { weight: 30, reps: 8, done: true },
+        { weight: 30, reps: 8, done: false },
+      ] }],
+    },
+  ];
+
+  it("counts the sets that happened in the latest session that logged it", () => {
+    // Three done, one abandoned: what she did is three.
+    expect(lastSetCount(sessions, "cable-curl")).toBe(3);
+  });
+
+  it("is zero for a lift with no history, which means use the level default", () => {
+    expect(lastSetCount(sessions, "back-squat")).toBe(0);
+    expect(lastSetCount([], "cable-curl")).toBe(0);
+  });
+
+  it("ignores a session where she opened the lift and logged nothing", () => {
+    const skipped: Session[] = [
+      ...sessions,
+      {
+        date: "2026-10-20",
+        label: "Pull",
+        exercises: [{ exerciseId: "cable-curl", sets: [{ weight: 30, reps: 10, done: false }] }],
+      },
+    ];
+    expect(lastSetCount(skipped, "cable-curl")).toBe(3);
   });
 });

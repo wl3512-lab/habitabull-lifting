@@ -422,6 +422,22 @@ export function plannedShape(
   };
 }
 
+/**
+ * How many sets she actually did of this lift, last time she did it.
+ *
+ * "Add a lift" seeded its set count from her level, which is the right answer
+ * for a lift she has never done and the wrong one for everything else: a lift
+ * she has done four sets of every week for a month came back offering three,
+ * every time, with no memory that it had ever been asked before. Weight and
+ * reps already come back from the last time (`sessionTarget`); this is the
+ * third number on the same screen and it was the only one still guessing.
+ *
+ * Zero means no history, which the caller reads as "use the level default".
+ */
+export function lastSetCount(sessions: Session[], exerciseId: string): number {
+  return historyFor(sessions, exerciseId)[0]?.length ?? 0;
+}
+
 /** Best completed set from the latest session that actually logged this lift. */
 export function lastCompletedSet(sessions: Session[], exerciseId: string) {
   return topSet(historyFor(sessions, exerciseId)[0] ?? []);

@@ -8,14 +8,14 @@ import SetRow from "./SetRow";
 import { Pill } from "./ui";
 import LiftSearch, { fileLift, strengthPicks } from "./LiftSearch";
 import { byId, cardioLifts, nameOf } from "@/lib/exercises";
-import { alternativesFor, LEVEL_SETS, personalRecord, restSeconds, lastCompletedSet, sessionTarget } from "@/lib/engine";
+import { alternativesFor, LEVEL_SETS, lastSetCount, personalRecord, restSeconds, lastCompletedSet, sessionTarget } from "@/lib/engine";
 import { canLoadBar, DEFAULT_BAR_LB, loadsBar, offersPlates, withBarOn } from "@/lib/plates";
 import PlatesOffer from "./PlatesOffer";
 import { haptic } from "@/lib/haptics";
 import { unlockAudio } from "@/lib/chime";
 import { line, midsetLine } from "@/lib/voice";
 import type { Exercise, LoggedSet, Muscle, Profile, Session, SessionTimer } from "@/lib/types";
-import { resumePosition, replaceSessionSets, endTimedWork } from "@/lib/session-memory";
+import { resumePosition, replaceSessionSets, doneSetsOf, endTimedWork, nextUnfinished } from "@/lib/session-memory";
 import { count } from "@/lib/plural";
 
 /**
@@ -132,6 +132,14 @@ export default function LogSession({
     else, including after the fact.
   */
   const [addSets, setAddSets] = useState(LEVEL_SETS[profile.level]);
+  /*
+    Whether that number is hers or the app's.
+
+    Untouched, the count comes from the last time she did whichever lift she
+    picks — which cannot be known before she picks it, so it cannot be seeded
+    into the chooser. Touched, it is her answer and nothing overrides it.
+  */
+  const [setsChosen, setSetsChosen] = useState(false);
   // The exercise jump list — pick which lift to do next, any time.
   const [picking, setPicking] = useState(initialPicking);
   /** Which row in the jump list has its swap options open. */
@@ -168,6 +176,8 @@ export default function LogSession({
   const [logged, setLogged] = useState<{
     summary: string;
     best: boolean;
+    first: boolean;
+    lift: string;
     resting: boolean;
     advance: () => void;
   } | null>(null);
@@ -190,8 +200,31 @@ export default function LogSession({
   const hasIncline = meta?.incline ?? false;
   const isHold = meta?.hold ?? false;
   const activeSet = exercise ? exercise.sets.findIndex((s) => !s.done) : -1;
-  const pr = useMemo(
+  /*
+    The number to beat, counting the sets she has already done today.
+
+    It used to come from history alone, so a best set at 11:04 was still not
+    the number to beat at 11:09: the same weight one set later was announced as
+    a new best all over again, and the header still showed the old record under
+    a lift she had just beaten it on. A record is a record the moment it
+    happens. `history` holds the sessions behind this one; the sets logged in
+    this one are right here, and the set being logged is not among them yet,
+    which is what keeps "better than everything before it" an honest test.
+  */
+  const prBefore = useMemo(
     () => (exercise ? personalRecord(history, exercise.exerciseId) : 0),
+    [history, exercise]
+  );
+  const doneToday = exercise ? doneSetsOf(session, exercise.exerciseId) : [];
+  const todayBest = doneToday.reduce((best, s) => Math.max(best, s.weight), 0);
+  const pr = Math.max(prBefore, todayBest);
+  /*
+    A lift she has never logged a set of. Read from the sets that happened
+    rather than from a weight, because a weight of nothing is what a push-up,
+    a plank and a run all store, and "never done" has to be true for those too.
+  */
+  const neverDone = useMemo(
+    () => (exercise ? lastSetCount(history, exercise.exerciseId) === 0 : false),
     [history, exercise]
   );
   const lastTime = useMemo(
@@ -211,7 +244,7 @@ export default function LogSession({
       : undefined;
 
   /*
-    What "Machine taken?" offers: the same muscle on other kit first, since the
+    What "Taken or broken?" offers: the same muscle on other kit first, since the
     machine next to a broken one is often the same kind and just as busy.
   */
   const inSession = session.exercises.map((e) => e.exerciseId);
@@ -249,6 +282,21 @@ export default function LogSession({
   const allDone = doneSets === totalSets;
   const exerciseDone = activeSet === -1;
   const isLastExercise = index === session.exercises.length - 1;
+  /*
+    The lift to go to when this one is done, or null when the session really is
+    over. Not `index + 1`: the question is where the work is, and after adding
+    a lift the answer is usually above her.
+  */
+  const leftToDo = nextUnfinished(session, index);
+  /*
+    Work left on some *other* lift. `leftToDo` answers "where next" and counts
+    the lift she is standing on, which is right for the footer and wrong for
+    the line that claims this is the last set of the session: that line is
+    about everything except the set she is about to log.
+  */
+  const othersLeft = session.exercises.some(
+    (e, j) => j !== index && e.sets.some((x) => !x.done)
+  );
 
   // The beat acknowledges the set and then gets out of the way. It is short
   // because the set is already logged — the only thing waiting is the word for
@@ -264,7 +312,7 @@ export default function LogSession({
         logged.advance();
         setLogged(null);
       },
-      reduced ? 0 : logged.best ? 1650 : 850
+      reduced ? 0 : logged.best ? 1650 : logged.first ? 1250 : 850
     );
     return () => clearTimeout(t);
   }, [logged]);
@@ -312,18 +360,27 @@ export default function LogSession({
     // behind the confirmation, not the logging itself. Composed here as a
     // closure so the beat can fire it on its own timer or on a tap to skip.
     const lastOfExercise = i === exercise.sets.length - 1;
-    const lastOfSession = lastOfExercise && isLastExercise;
+    /*
+      Where to go next, read from the work left rather than from position in
+      the list. A lift added mid-session is appended, so finishing it used to
+      count as finishing the session — rest was skipped, the bull said that was
+      the work, and the orange button underneath was Finish, with two untouched
+      lifts sitting above it. `nextUnfinished` wraps, because by the time you
+      add a lift the ones you have not done are behind you.
+    */
+    const after = { ...session, exercises: session.exercises.map((e, j) => (j === index ? { ...e, sets } : e)) };
+    const goTo = lastOfExercise ? nextUnfinished(after, index) : index;
     let advance: () => void;
-    if (lastOfSession) {
+    if (goTo === null) {
       // Nothing to rest for; the beat clears and the Finish button is waiting.
       advance = () => {};
     } else {
       const upcoming = lastOfExercise
-        ? session.exercises[index + 1]
+        ? session.exercises[goTo]
         : { exerciseId: exercise.exerciseId, sets: sets.slice(i + 1) };
-      const nextSet = lastOfExercise ? upcoming.sets[0] : sets[i + 1];
+      const nextSet = lastOfExercise ? upcoming.sets.find((x) => !x.done) ?? upcoming.sets[0] : sets[i + 1];
       advance = () => {
-        if (lastOfExercise) setIndex(index + 1);
+        if (lastOfExercise) setIndex(goTo);
         setRest({
           seconds: restSeconds(profile),
           exerciseId: upcoming.exerciseId,
@@ -338,6 +395,9 @@ export default function LogSession({
     // says — the bull does not congratulate someone for turning up once, and
     // the product's whole voice is about not claiming a number you cannot back.
     const isBest = increment > 0 && pr > 0 && set.weight > pr;
+    // The first set of a lift she has never done. Never beside a best, which
+    // needs a prior number; this is the case where there is none.
+    const isFirst = neverDone && doneToday.length === 0;
     unlockAudio(); // let the rest bell through on iOS later
     haptic(isBest ? "best" : "log");
     advance(); // Persist the timer before the confirmation beat can be interrupted.
@@ -350,7 +410,9 @@ export default function LogSession({
             ? count(set.reps, "rep")
             : `${set.weight} lb × ${set.reps}`,
       best: isBest,
-      resting: !lastOfSession,
+      first: isFirst,
+      lift: nameOf(exercise.exerciseId),
+      resting: goTo !== null,
       advance: () => {},
     });
   }
@@ -439,14 +501,24 @@ export default function LogSession({
     // Cardio is one block of time rather than sets, so the count does not
     // apply to it and the chooser is hidden for it.
     const target = sessionTarget(exerciseId, history, profile.level);
-    const sets: LoggedSet[] = Array.from({ length: m?.cardio ? 1 : Math.max(1, addSets) }, () => ({
+    /*
+      Three numbers, one rule: a lift she has done before comes back the way
+      she did it. Weight and reps already did. The set count did not, so four
+      sets of cable curls every week were offered as three every week, and the
+      only way to say so was the chooser — every time, for a lift the app had
+      watched her do.
+    */
+    const before = lastSetCount(history, exerciseId);
+    const planned = setsChosen || !before ? Math.max(1, addSets) : before;
+    const sets: LoggedSet[] = Array.from({ length: m?.cardio ? 1 : planned }, () => ({
       weight: target.weight, reps: target.reps, done: false,
     }));
-    const exercises = [...session.exercises, { exerciseId, sets }];
+    const exercises = [...currentSession.current.exercises, { exerciseId, sets }];
     publish({ ...currentSession.current, exercises, completedAt: undefined });
     setIndex(exercises.length - 1);
     setAdding(false);
     setAddSets(LEVEL_SETS[profile.level]);
+    setSetsChosen(false);
   }
 
   /*
@@ -585,12 +657,26 @@ export default function LogSession({
           late. A cardio pick ignores it: that is one block of time.
         */}
         <p className="label mt-6 text-dim">Sets</p>
+        {/*
+          Said here because the number is picked before the lift is, so the
+          screen cannot show her the count it is about to use. A lift with
+          history gets the count she did last time; this is how to override it.
+        */}
+        {!setsChosen && (
+          <p className="mt-1 text-body leading-snug text-dim">
+            A lift you have done before comes back the way you did it. Pick a number to
+            change it.
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap gap-1.5">
           {[1, 2, 3, 4, 5, 6].map((n) => (
             <button
               key={n}
               type="button"
-              onClick={() => setAddSets(n)}
+              onClick={() => {
+                setAddSets(n);
+                setSetsChosen(true);
+              }}
               aria-pressed={addSets === n}
               // 44px tall like every other chip; these were 36, set mid-session.
               className={`tabular head h-11 min-w-11 rounded-full px-4 text-body transition-colors ${
@@ -643,6 +729,8 @@ export default function LogSession({
       <SetLogged
         summary={logged.summary}
         best={logged.best}
+        first={logged.first}
+        lift={logged.lift}
         resting={logged.resting}
         onSkip={skipConfirm}
       />
@@ -847,11 +935,19 @@ export default function LogSession({
           // for. Running it out logs what was set.
           completeSet(activeSet, minutesDone === undefined ? undefined : { reps: minutesDone });
         }}
+        /*
+          Ending from the rest screen asks, the way ending from the working
+          screen has always asked. It used to finish on the single tap, two
+          lines under "Start next set" and one line under a clock — the fastest
+          way in the app to end a session with sets still in it, and the one
+          place that did it with no "N sets not done" in front of her first.
+          Timed work still logs what she spent before the question is asked:
+          the minutes happened.
+        */
         onEnd={() => {
-          const finished = rest.mode === "work"
-            ? endTimedWork(currentSession.current, index, rest) : currentSession.current;
+          if (rest.mode === "work") publish(endTimedWork(currentSession.current, index, rest));
           setRest(null);
-          onFinish(finished);
+          setConfirming(true);
         }}
       />
     );
@@ -961,7 +1057,7 @@ export default function LogSession({
               aria-expanded={instead}
               className="head tap text-body text-cyan transition-opacity hover:opacity-70"
             >
-              Machine taken?
+              Taken or broken?
             </button>
           )}
         </div>
@@ -1156,7 +1252,7 @@ export default function LogSession({
                 a full stop in front of somebody who may well add three more
                 lifts.
               */}
-              {activeSet === exercise.sets.length - 1 && isLastExercise && !freestyle
+              {activeSet === exercise.sets.length - 1 && !othersLeft && !freestyle
                 ? "Last set of the session."
                 : "Rest as long as you need. Nothing is counting."}
             </p>
@@ -1191,7 +1287,7 @@ export default function LogSession({
               </div>
             )}
           </>
-        ) : isLastExercise ? (
+        ) : leftToDo === null ? (
           freestyle ? (
             /*
               The loop a quick workout is: log a lift, pick the next one. The
@@ -1227,14 +1323,33 @@ export default function LogSession({
           )
         ) : (
           <>
-            <Pill onClick={() => setIndex(index + 1)}>Next exercise</Pill>
-            <button
-              type="button"
-              onClick={() => setAdding(true)}
-              className="head tap mt-2.5 block w-full text-center text-body text-cyan transition-opacity hover:opacity-70"
-            >
-              Add a lift
-            </button>
+            {/*
+              Next, not Finish. This branch used to be chosen by position — the
+              last lift in the list got Finish whether or not anything above it
+              had been done — and a lift added at the rack is always last. One
+              tap on the loudest thing on the screen ended a workout with half
+              of it untouched.
+            */}
+            <Pill onClick={() => setIndex(leftToDo)}>
+              {leftToDo < index ? `Back to ${nameOf(session.exercises[leftToDo].exerciseId)}` : "Next exercise"}
+            </Pill>
+            <div className="mt-2.5 flex items-center justify-center gap-8">
+              <button
+                type="button"
+                onClick={() => setAdding(true)}
+                className="head tap text-body text-cyan transition-opacity hover:opacity-70"
+              >
+                Add a lift
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                disabled={doneSets === 0}
+                className="head tap text-body text-dim transition-colors hover:text-fg disabled:opacity-40"
+              >
+                Finish workout
+              </button>
+            </div>
           </>
         )}
       </nav>
