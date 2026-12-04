@@ -404,6 +404,9 @@ function gallery(challenge: Challenge) {
                 onSkip={f.noop}
               />
             </Frame>
+            <Frame n="16b" name="After the workout · Fuel on" note="Only when Fuel is on; it is never turned on from here. Your usuals log in one tap with Undo beside them, anything else opens the logging mode. Plain copy, not the bull: he never talks about food.">
+              <AfterWorkoutFuelOn />
+            </Frame>
           </Group>
 
           <Group title="The record" sub="Progress you can see, without a score attached to it.">
@@ -423,6 +426,20 @@ function gallery(challenge: Challenge) {
                 today={f.today}
                 onProfile={f.noop}
                 onWeighIn={f.noop}
+                onFuel={f.noop}
+                onImport={f.noop}
+                onEditPlan={f.noop}
+                onEditWeek={f.noop}
+              />
+            </Frame>
+            <Frame n="08c" name="Profile · Fuel on" tab="profile" note="Protein is the figure because it serves the training; calories are a quiet caption and nothing ever says over. The opt-in says plainly that photos and typed notes are sent to GPT-4o to be read.">
+              <ProfileScreen
+                profile={f.profile}
+                state={f.fuelState}
+                today={f.today}
+                onProfile={f.noop}
+                onWeighIn={f.noop}
+                onFuel={f.noop}
                 onImport={f.noop}
                 onEditPlan={f.noop}
                 onEditWeek={f.noop}
@@ -639,5 +656,31 @@ export default function Frames() {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Frame 16b is live: the chips log, Undo takes back, so the one-tap flow can
+ * be tried here without finishing a real workout. The session ends "now" so
+ * the card's since-you-finished count has something to count.
+ */
+function AfterWorkoutFuelOn() {
+  // Earlier days only: today's fixture meals would count as "since you finished".
+  const [entries, setEntries] = useState(() => f.fuel.filter((e) => e.date !== f.today));
+  const [session] = useState(() => ({ ...f.lastSession, date: f.today, completedAt: new Date().toISOString() }));
+  return (
+    <AfterWorkout
+      session={session}
+      records={[]}
+      profile={f.profile}
+      onProfile={f.noop}
+      onSave={f.noop}
+      onSkip={f.noop}
+      fuel={{
+        entries,
+        onAdd: (e) => setEntries((l) => [...l, e]),
+        onRemove: (id) => setEntries((l) => l.filter((x) => x.id !== id)),
+      }}
+    />
   );
 }
